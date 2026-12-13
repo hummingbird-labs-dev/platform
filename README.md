@@ -180,7 +180,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-A `registry:2` instance runs in the `applications` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
+A `registry:2` instance runs in its own `registry` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
 - **Host:** `REGISTRY_URL` from Infisical `/lan/hostnames` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.

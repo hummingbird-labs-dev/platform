@@ -2,7 +2,7 @@ apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalStaticSecret
 metadata:
   name: registry
-  namespace: applications
+  namespace: registry
 spec:
   infisicalAuthRef:
     name: applications
@@ -15,7 +15,7 @@ spec:
       secretPath: /lan/hostnames
   targets:
     - name: registry-secret
-      namespace: applications
+      namespace: registry
       kind: Secret
       creationPolicy: Owner
       template:
