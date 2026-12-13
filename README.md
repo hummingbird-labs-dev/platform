@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            airflow, homepage, monitoring, postgres, registry, uptime-kuma
+├── applications/            backing-services (postgres, airflow), homepage, monitoring, registry, uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -201,14 +201,14 @@ Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [
 
 ## 🌬️ Airflow
 
-Apache Airflow runs in the `airflow` namespace (`applications/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
+Apache Airflow runs in the `backing-services` namespace (`applications/backing-services/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
 
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
-- **Metadata DB:** the in-cluster Postgres (`postgresql.applications.svc.cluster.local`), database and user `airflow`. The chart's bundled Postgres is disabled. A `NetworkPolicy` (`postgres-allow-airflow`) lets the `airflow` namespace reach Postgres on 5432.
+- **Metadata DB:** the in-cluster Postgres (`postgresql.backing-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
 - **DAGs:** git-sync from a DAGs repo (branch `main`, `dags/` subfolder). Adding the YNAB ETL DAG is a commit to that repo; no cluster change.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
 - **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
-- **Namespace:** `baseline` Pod Security with default-deny ingress that allows ingress-nginx and same-namespace traffic.
+- **Namespace:** shared `backing-services` (see below).
 
 Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-m77-b`, env `prod`):
 
@@ -226,7 +226,7 @@ One-time manual steps before the first reconcile:
 
 ```bash
 # Create the metadata database and user in Postgres (use the AIRFLOW_DB_PASSWORD value)
-kubectl -n applications exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
+kubectl -n backing-services exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
   -c "CREATE USER airflow WITH PASSWORD '<AIRFLOW_DB_PASSWORD>'" \
   -c "CREATE DATABASE airflow OWNER airflow"
 
@@ -235,6 +235,44 @@ sudo mkdir -p /opt/airflow/logs && sudo chown 50000:0 /opt/airflow/logs
 ```
 
 Also add the Airflow hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
+
+## 🗄️ Backing services
+
+Shared stateful services live in the `backing-services` namespace (`applications/backing-services/`): `postgres/` (plain StatefulSet, `postgresql.backing-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `backing-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/backing-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `backing-services` that still use the shared `applications` `InfisicalAuth`.
+
+### Moving Postgres between namespaces (from `applications` to `backing-services`)
+
+The data lives on the `data-postgres-0` PV (`persistentVolumeReclaimPolicy: Retain`, `/opt/postgres/data` on `k8s-node-1`). Deleting the old claim or namespace never deletes that directory; the claim only has to be recreated in the new namespace and the PV unbound from the old claim. Flux does not prune the StatefulSet's PVC (it is created by the StatefulSet, not in git), so the old claim must be removed by hand. Run this **before** merging/pushing the change that Flux reconciles:
+
+```bash
+# 1. Stop Flux from reconciling the old layout and take a safety dump
+flux suspend kustomization applications
+kubectl -n applications exec postgresql-0 -- sh -c 'pg_dumpall -U "$POSTGRES_USER"' > postgres-backup.sql   # keep outside git
+
+# 2. Stop Postgres and confirm the PV is Retain
+kubectl -n applications scale statefulset postgresql --replicas=0
+kubectl get pv data-postgres-0 -o jsonpath='{.spec.persistentVolumeReclaimPolicy}{"\n"}'   # must print Retain
+
+# 3. Remove the old objects; the PV goes Released and the data stays on disk
+kubectl -n applications delete statefulset postgresql
+kubectl -n applications delete pvc data-postgresql-0
+kubectl -n applications delete svc postgres-postgresql postgresql
+kubectl -n applications delete infisicalstaticsecret postgres-secret
+kubectl -n applications delete secret postgres-auth --ignore-not-found
+
+# 4. Clear the stale claimRef so the new claim can bind the same PV
+kubectl patch pv data-postgres-0 --type merge -p '{"spec":{"claimRef":null}}'
+
+# 5. Push the change and resume Flux. The new StatefulSet creates
+#    backing-services/data-postgresql-0 which binds data-postgres-0 (the only PV in `postgres-manual`).
+flux resume kustomization applications
+flux reconcile kustomization platform-baselines --with-source
+flux reconcile kustomization applications
+kubectl -n backing-services get pods,pvc
+kubectl get pv data-postgres-0   # Bound to backing-services/data-postgresql-0
+```
+
+Clients still pointing at `postgresql.applications` must be updated to `postgresql.backing-services.svc.cluster.local`. The old `airflow` namespace was never part of a pushed release; if it exists, deleting it leaves `/opt/airflow/logs` intact (PV `Retain`) and the `airflow-logs` PV only needs its `claimRef` cleared like above.
 
 ## 🚀 Deploying Apps
 

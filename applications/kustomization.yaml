@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - homepage
   - uptime-kuma
-  - postgres
   - registry
   - monitoring
-  - airflow
+  - backing-services

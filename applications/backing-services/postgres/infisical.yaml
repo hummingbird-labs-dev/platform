@@ -2,7 +2,7 @@ apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalStaticSecret
 metadata:
   name: postgres-secret
-  namespace: applications
+  namespace: backing-services
 spec:
   infisicalAuthRef:
     name: applications
@@ -18,7 +18,7 @@ spec:
       secretPath: /lan/hostnames
   targets:
     - name: postgres-auth
-      namespace: applications
+      namespace: backing-services
       kind: Secret
       creationPolicy: Owner
       template:

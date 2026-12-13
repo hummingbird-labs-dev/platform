@@ -1,0 +1,23 @@
+# Application namespaces that need Postgres are listed here (5432 only)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-allow-app-namespaces
+  namespace: backing-services
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - applications
+      ports:
+        - protocol: TCP
+          port: 5432

@@ -2,7 +2,7 @@ apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalStaticSecret
 metadata:
   name: airflow
-  namespace: airflow
+  namespace: backing-services
 spec:
   infisicalAuthRef:
     name: applications
@@ -18,7 +18,7 @@ spec:
       secretPath: /credentials
   targets:
     - name: airflow-secret
-      namespace: airflow
+      namespace: backing-services
       kind: Secret
       creationPolicy: Owner
       template:
@@ -27,15 +27,15 @@ spec:
           AIRFLOW_URL: '{{ .AIRFLOW_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
           AIRFLOW_DAGS_REPO_URL: '{{ .AIRFLOW_DAGS_REPO_URL.Value }}'
     - name: airflow-metadata
-      namespace: airflow
+      namespace: backing-services
       kind: Secret
       creationPolicy: Owner
       template:
         engineVersion: v1
         data:
-          connection: 'postgresql://airflow:{{ .AIRFLOW_DB_PASSWORD.Value }}@postgresql.applications.svc.cluster.local:5432/airflow'
+          connection: 'postgresql://airflow:{{ .AIRFLOW_DB_PASSWORD.Value }}@postgresql.backing-services.svc.cluster.local:5432/airflow'
     - name: airflow-core-secrets
-      namespace: airflow
+      namespace: backing-services
       kind: Secret
       creationPolicy: Owner
       template:
@@ -46,7 +46,7 @@ spec:
           jwt-secret: '{{ .AIRFLOW_JWT_SECRET.Value }}'
           passwords.json: '{"admin": "{{ .AIRFLOW_ADMIN_PASSWORD.Value }}"}'
     - name: airflow-git-credentials
-      namespace: airflow
+      namespace: backing-services
       kind: Secret
       creationPolicy: Owner
       template:

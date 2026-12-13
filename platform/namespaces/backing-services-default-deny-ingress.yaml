@@ -1,8 +1,8 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: airflow-default-deny-ingress
-  namespace: airflow
+  name: backing-services-default-deny-ingress
+  namespace: backing-services
 spec:
   podSelector: {}
   policyTypes:

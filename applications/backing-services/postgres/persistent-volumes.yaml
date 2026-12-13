@@ -1,3 +1,4 @@
+# Retain keeps the data on disk when the claim is deleted. The claim must be recreated (and this PV unbound) when moving namespaces: see README "Moving Postgres between namespaces".
 apiVersion: v1
 kind: PersistentVolume
 metadata:
