@@ -16,11 +16,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Kustomize configuration
         run: |
-          kubectl kustomize gitops
-          kubectl kustomize platform
-          kubectl kustomize platform/namespaces
-          kubectl kustomize deployments
-      - name: Lint and render Spring Boot API chart
+          for dir in gitops platform platform/namespaces platform/controllers platform/deploy-targets applications; do
+            kubectl kustomize "$dir" > /dev/null
+          done
+      - name: Lint and render charts
         run: |
-          helm lint packages/spring-boot-api
-          helm template spring-boot-api packages/spring-boot-api > /dev/null
+          for chart in nextjs registry uptime-kuma; do
+            values=()
+            if [ -f "charts/$chart/ci/values.yaml" ]; then values=(--values "charts/$chart/ci/values.yaml"); fi
+            helm lint "charts/$chart" "${values[@]}"
+            helm template "$chart" "charts/$chart" "${values[@]}" > /dev/null
+          done
