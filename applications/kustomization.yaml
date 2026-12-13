@@ -5,3 +5,4 @@ resources:
   - uptime-kuma
   - postgres
   - registry
+  - monitoring

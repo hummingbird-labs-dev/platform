@@ -1,0 +1,47 @@
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: monitoring
+  namespace: monitoring
+spec:
+  infisicalAuthRef:
+    name: applications
+    namespace: applications
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /lan/hostnames
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /credentials
+  targets:
+    - name: monitoring-secret
+      namespace: monitoring
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          GRAFANA_URL: '{{ .GRAFANA_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+    - name: grafana-admin
+      namespace: monitoring
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          admin-user: "{{ .GRAFANA_ADMIN_USER.Value }}"
+          admin-password: "{{ .GRAFANA_ADMIN_PASSWORD.Value }}"
+    - name: prometheus-additional-scrape-configs
+      namespace: monitoring
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          scrape-configs.yaml: |
+            - job_name: node-exporter-hosts
+              static_configs:
+                - targets: {{ toJson (splitList "," (replace " " "" .NODE_EXPORTER_TARGETS.Value)) }}

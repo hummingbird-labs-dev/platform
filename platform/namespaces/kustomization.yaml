@@ -5,3 +5,5 @@ resources:
   - applications-default-deny-ingress.yaml
   - registry-namespace.yaml
   - registry-default-deny-ingress.yaml
+  - monitoring-namespace.yaml
+  - monitoring-default-deny-ingress.yaml
