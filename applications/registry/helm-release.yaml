@@ -15,6 +15,12 @@ spec:
         kind: GitRepository
         name: flux-system
         namespace: flux-system
+  values:
+    ingress:
+      hosts:
+        - paths:
+            - path: /
+              pathType: Prefix
   valuesFrom:
     - kind: Secret
       name: registry-secret
