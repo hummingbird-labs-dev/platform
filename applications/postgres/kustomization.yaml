@@ -3,6 +3,6 @@ kind: Kustomization
 namespace: applications
 resources:
   - persistent-volumes.yaml
-  - helmrepository.yaml
-  - helmrelease.yaml
   - infisical.yaml
+  - service.yaml
+  - statefulset.yaml
