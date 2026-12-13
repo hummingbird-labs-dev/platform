@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            homepage, postgres, registry, uptime-kuma
+├── applications/            homepage, monitoring, postgres, registry, uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -178,6 +178,26 @@ A `registry:2` instance runs in its own `registry` namespace (`applications/regi
 docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
 docker push registry.lan.<domain>/<app>:<tag>
 ```
+
+## 📊 Monitoring
+
+`kube-prometheus-stack` runs in the `monitoring` namespace (`applications/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
+
+- **Prometheus:** 15-day retention (also capped at 17GB), 20Gi static `hostPath` PV (`prometheus-manual`, `/opt/monitoring/prometheus` on `k8s-node-3`). The Prometheus operator needs the `prometheus-manual` StorageClass object, so it is declared next to the PV; a root init container fixes data directory ownership.
+- **Grafana:** default Kubernetes dashboards, 2Gi PV (`grafana-manual`, `/opt/monitoring/grafana` on `k8s-node-3`), ingress host from `GRAFANA_URL`, routed by the internal edge to ingress-nginx (TLS terminates at the edge).
+- **Alertmanager:** enabled with defaults and no receivers. Etcd, scheduler, controller-manager and kube-proxy scraping is disabled because kubeadm binds them to localhost.
+- **Non-cluster hosts:** Prometheus scrapes node_exporter (`:9100`) on the edge LXCs and Proxmox through `additionalScrapeConfigs`. The secret is rendered from Infisical, so no addresses are in git. The exporter is installed by `configuration/playbooks/node-exporter.yml`.
+- **Namespace:** `privileged` Pod Security (node-exporter needs host access) with a default-deny ingress `NetworkPolicy` that allows ingress-nginx and same-namespace traffic.
+
+Infisical keys (`InfisicalStaticSecret` `monitoring`, project `hummingbirdlabs-dev-m77-b`, env `prod`):
+
+| Path            | Key                                  | Value                                                  |
+| --------------- | ------------------------------------ | ------------------------------------------------------ |
+| `/lan/hostnames` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
+| `/lan/hostnames` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
+| `/credentials`  | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
+
+Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
 
 ## 🚀 Deploying Apps
 
