@@ -197,7 +197,7 @@ The old `container-registry1` LXC still exists and is untouched; decommissioning
 
 ## 🐳 Automatic Image Updates
 
-Push-deployed apps (build → registry → kubectl from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
+Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
 
 The platform uses **Flux Image Automation** to automatically detect new container image versions from your private registry and update deployments.
 
