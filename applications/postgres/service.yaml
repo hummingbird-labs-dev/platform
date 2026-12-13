@@ -22,7 +22,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: postgres
+  name: postgresql
   namespace: applications
   labels:
     app.kubernetes.io/name: postgres
