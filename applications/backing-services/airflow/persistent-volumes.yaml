@@ -1,3 +1,4 @@
+# The chart hard-codes a ReadWriteMany logs claim; every pod is pinned to this node so the hostPath is safe to share
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -9,7 +10,7 @@ spec:
   capacity:
     storage: 5Gi
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: airflow-manual
   hostPath:
@@ -23,3 +24,11 @@ spec:
               operator: In
               values:
                 - k8s-node-2
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: airflow-manual
+provisioner: kubernetes.io/no-provisioner
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
