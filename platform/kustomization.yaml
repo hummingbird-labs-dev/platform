@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - controllers
   - namespaces
+  - deploy-targets
