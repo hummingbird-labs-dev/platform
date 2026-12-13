@@ -23,8 +23,8 @@ Add `<NAME>_URL` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, 
 ## 2. App repo
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
-- `deploy/values.yaml`: values for a shared chart from `platform/charts/` (`nextjs` for Next.js static sites, `spring-boot-api` for JVM services); the workflow supplies `image.tag` and `ingress.host`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
-- `.github/workflows/build.yml` (copy from `site`, change `IMAGE` and `NAMESPACE`): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --values deploy/values.yaml --atomic --wait` with `image.tag=sha-<sha>` and `ingress.host` read from `<name>-secret`.
+- `.github/values.yaml`: values for a shared chart from `platform/charts/` (`nextjs` for Next.js static sites, `spring-boot-api` for JVM services); the workflow supplies `image.tag` and `ingress.host`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
+- `.github/workflows/build.yml` (copy from `site`, change `IMAGE` and `NAMESPACE`): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>` and `ingress.host` read from `<name>-secret`.
 
 ## Hostnames and exposure
 
