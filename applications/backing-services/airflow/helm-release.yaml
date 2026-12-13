@@ -110,7 +110,9 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
+    # Helm post-install hooks deadlock with Flux's wait (pods wait for the migration job)
     migrateDatabaseJob:
+      useHelmHooks: false
       resources:
         requests:
           cpu: 100m
