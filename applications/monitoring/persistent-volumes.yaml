@@ -49,3 +49,12 @@ spec:
               operator: In
               values:
                 - k8s-node-3
+---
+# The Prometheus operator requires the storage class object to exist
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: prometheus-manual
+provisioner: kubernetes.io/no-provisioner
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
