@@ -27,3 +27,5 @@ spec:
           operator: Equal
           value: ""
           effect: NoSchedule
+    tcp:
+      "5432": "applications/postgres-postgresql:5432"
