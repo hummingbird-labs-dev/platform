@@ -17,7 +17,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: apache-airflow
-        namespace: flux-system
+        namespace: backing-services
   values:
     # LocalExecutor: the scheduler runs tasks itself, so no Celery workers, Redis or Flower
     executor: LocalExecutor
