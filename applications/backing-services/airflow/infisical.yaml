@@ -54,3 +54,5 @@ spec:
         data:
           GIT_SYNC_USERNAME: '{{ .AIRFLOW_GIT_SYNC_USERNAME.Value }}'
           GIT_SYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
+          GITSYNC_USERNAME: '{{ .AIRFLOW_GIT_SYNC_USERNAME.Value }}'
+          GITSYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
