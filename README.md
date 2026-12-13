@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            homepage, monitoring, postgres, registry, uptime-kuma
+├── applications/            airflow, homepage, monitoring, postgres, registry, uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -198,6 +198,43 @@ Infisical keys (`InfisicalStaticSecret` `monitoring`, project `hummingbirdlabs-d
 | `/credentials`  | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
 
 Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
+
+## 🌬️ Airflow
+
+Apache Airflow runs in the `airflow` namespace (`applications/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
+
+- **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
+- **Metadata DB:** the in-cluster Postgres (`postgresql.applications.svc.cluster.local`), database and user `airflow`. The chart's bundled Postgres is disabled. A `NetworkPolicy` (`postgres-allow-airflow`) lets the `airflow` namespace reach Postgres on 5432.
+- **DAGs:** git-sync from a DAGs repo (branch `main`, `dags/` subfolder). Adding the YNAB ETL DAG is a commit to that repo; no cluster change.
+- **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
+- **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
+- **Namespace:** `baseline` Pod Security with default-deny ingress that allows ingress-nginx and same-namespace traffic.
+
+Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-m77-b`, env `prod`):
+
+| Path             | Key                                                   | Value                                                          |
+| ---------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
+| `/lan/hostnames` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
+| `/credentials`   | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
+| `/credentials`   | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
+| `/credentials`   | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
+| `/credentials`   | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
+| `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the DAGs repo                               |
+| `/credentials`   | `AIRFLOW_GIT_SYNC_USERNAME`, `AIRFLOW_GIT_SYNC_PASSWORD` | Git username and read-only token (any value for a public repo) |
+
+One-time manual steps before the first reconcile:
+
+```bash
+# Create the metadata database and user in Postgres (use the AIRFLOW_DB_PASSWORD value)
+kubectl -n applications exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
+  -c "CREATE USER airflow WITH PASSWORD '<AIRFLOW_DB_PASSWORD>'" \
+  -c "CREATE DATABASE airflow OWNER airflow"
+
+# On k8s-node-2: log directory writable by the Airflow user (uid 50000, gid 0)
+sudo mkdir -p /opt/airflow/logs && sudo chown 50000:0 /opt/airflow/logs
+```
+
+Also add the Airflow hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
 
 ## 🚀 Deploying Apps
 

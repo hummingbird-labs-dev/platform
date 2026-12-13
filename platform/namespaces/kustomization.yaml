@@ -7,3 +7,6 @@ resources:
   - registry-default-deny-ingress.yaml
   - monitoring-namespace.yaml
   - monitoring-default-deny-ingress.yaml
+  - airflow-namespace.yaml
+  - airflow-default-deny-ingress.yaml
+  - postgres-allow-airflow.yaml
