@@ -1,14 +1,14 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: postgres-postgresql
+  name: postgres
   namespace: applications
   labels:
     app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: postgres
     app.kubernetes.io/component: primary
 spec:
-  serviceName: postgres-postgresql-hl
+  serviceName: postgres
   replicas: 1
   selector:
     matchLabels:
