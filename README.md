@@ -178,6 +178,23 @@ The platform uses two complementary components to route external traffic to Kube
 
 No additional configuration needed—just define an `Ingress` resource in your deployment!
 
+## 📦 Container Registry
+
+A `registry:2` instance runs in the `applications` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
+
+- **Host:** `REGISTRY_URL` from Infisical `/lan/hostnames` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
+- **Auth:** none (LAN only), matching the previous LXC registry.
+- **Storage:** 20Gi static `hostPath` PV (`registry-manual`, `/opt/registry/data` on `k8s-node-2`); the cluster has no dynamic provisioner.
+- **Large pushes:** the ingress sets `proxy-body-size: "0"`, 600s timeouts and disables request buffering.
+- The chart fails to render if `REGISTRY_URL` is empty, so the ingress can never match every host.
+
+```bash
+docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
+docker push registry.lan.<domain>/<app>:<tag>
+```
+
+The old `container-registry1` LXC still exists and is untouched; decommissioning it is a separate follow-up.
+
 ## 🐳 Automatic Image Updates
 
 The platform uses **Flux Image Automation** to automatically detect new container image versions from your private registry and update deployments.
