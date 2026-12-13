@@ -36,13 +36,3 @@ spec:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
-            volumeMounts:
-              - name: edge-deploy
-                mountPath: /secrets/edge-deploy
-                readOnly: true
-        volumes:
-          - name: edge-deploy
-            secret:
-              secretName: edge-deploy
-              defaultMode: 0444
-              optional: true
