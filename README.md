@@ -205,7 +205,7 @@ Apache Airflow runs in the `backing-services` namespace (`applications/backing-s
 
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
 - **Metadata DB:** the in-cluster Postgres (`postgresql.backing-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
-- **DAGs:** git-sync from a DAGs repo (branch `main`, `dags/` subfolder). Adding the YNAB ETL DAG is a commit to that repo; no cluster change.
+- **DAGs:** git-sync from a DAGs repo (branch `main`, `dags/` subfolder). It is currently `enabled: false` in the HelmRelease; create the repo, set the Infisical keys below, then flip `dags.gitSync.enabled` to `true`. Adding the YNAB ETL DAG is a commit to that repo; no cluster change.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
 - **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
 - **Namespace:** shared `backing-services` (see below).

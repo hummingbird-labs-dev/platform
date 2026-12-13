@@ -62,8 +62,9 @@ spec:
         enabled: true
         existingClaim: airflow-logs
     dags:
+      # Disabled until the DAGs repo and git credentials exist; a failing git-sync blocks the whole Flux tree
       gitSync:
-        enabled: true
+        enabled: false
         branch: main
         subPath: dags
         ref: main
