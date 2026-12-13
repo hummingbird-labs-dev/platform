@@ -3,6 +3,4 @@ kind: Kustomization
 namespace: image-automation
 resources:
   - namespace.yaml
-  - image-repository-platform-api.yaml
-  - image-policy-platform-api.yaml
   - image-update-automation.yaml

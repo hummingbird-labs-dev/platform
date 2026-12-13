@@ -29,11 +29,6 @@ data:
       opacity: 0.1
 
   services.yaml: |
-    - Platform:
-        - API:
-            href: "{{HOMEPAGE_VAR_PLATFORM_API_URL}}"
-            description: Platform REST API
-            icon: mdi-api
     - Infrastructure:
         - PVE:
             href: "{{HOMEPAGE_VAR_PVE_URL}}"

@@ -106,7 +106,6 @@ platform/
 │   └── namespaces/                    Namespace & security policies
 ├── 📋 gitops/                         Flux Kustomization orchestration
 ├── 🚀 deployments/                    Application workloads
-│   ├── platform-api/
 │   ├── postgresql/
 │   └── ...
 ├── 📦 packages/spring-boot-api/       Reusable Helm chart
@@ -198,18 +197,18 @@ New Image Tagged → ImageRepository Detects → ImagePolicy Selects →
 ImageUpdateAutomation Commits → Flux Deploys → Pods Updated
 ```
 
-### Example: platform-api
+### Example: `<app>`
 
-The `platform-api` deployment has image automation enabled:
+A deployment with image automation enabled:
 
 ```yaml
-# deployments/platform-api/helm-release.yaml
+# deployments/<app>/helm-release.yaml
 image:
-  repository: registry.lan.hummingbirdlabs.dev/platform-api
+  repository: registry.lan.hummingbirdlabs.dev/<app>
   tag: 1.0.9 # ← Automatically updated by Flux
 ```
 
-When you push `1.0.10` to `registry.lan.hummingbirdlabs.dev/platform-api:1.0.10`:
+When you push `1.0.10` to `registry.lan.hummingbirdlabs.dev/<app>:1.0.10`:
 
 1. ImageRepository polls and finds the new tag (within 5 minutes)
 2. ImagePolicy selects it as the latest SemVer match
@@ -223,7 +222,7 @@ When you push `1.0.10` to `registry.lan.hummingbirdlabs.dev/platform-api:1.0.10`
 
 ```bash
 kubectl get imagerepository -n image-automation
-kubectl describe imagerepository platform-api -n image-automation
+kubectl describe imagerepository <app> -n image-automation
 ```
 
 **Watch for automatic commits:**
@@ -369,11 +368,11 @@ Create a `HelmRelease` in `deployments/<api-name>/`:
 apiVersion: helm.toolkit.fluxcd.io/v1
 kind: HelmRelease
 metadata:
-  name: platform-api
+  name: <api-name>
   namespace: flux-system
 spec:
   interval: 10m
-  releaseName: platform-api
+  releaseName: <api-name>
   targetNamespace: applications
   chart:
     spec:
@@ -384,9 +383,9 @@ spec:
         name: flux-system
         namespace: flux-system
   values:
-    nameOverride: platform-api
+    nameOverride: <api-name>
     image:
-      repository: ghcr.io/hummingbird-labs-dev/platform-api
+      repository: ghcr.io/hummingbird-labs-dev/<api-name>
       tag: "1.0.0"
 ```
 
@@ -497,23 +496,6 @@ For each application that needs secrets from Infisical:
 The app's `Deployment` and other manifests do not change — the operator
 simply becomes the thing that produces the `Secret` that `envFrom`
 already references.
-
-### Platform API ingress host
-
-For `applications/platform-api`, keep the ingress hostname in `applications/platform-api/.env` and generate the Secret in `applications`:
-
-```sh
-kubectl create secret generic platform-api-secret \
-  -n applications \
-  --from-env-file=applications/platform-api/.env \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-Then reconcile the release with:
-
-```sh
-kubectl apply -k applications/platform-api
-```
 
 ### Infisical bootstrap secrets
 
