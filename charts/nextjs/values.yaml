@@ -1,0 +1,43 @@
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 2
+
+image:
+  repository: application
+  tag: latest
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  # Container port; must be above 1024 because the container runs as non-root.
+  targetPort: 8080
+
+runAsUser: 10001
+
+# Path that answers 200 for probes.
+probes:
+  path: /healthz
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  # Required. Supply from the Infisical-synced secret at deploy time (--set ingress.host=...).
+  host: ""
+  path: /
+  pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
