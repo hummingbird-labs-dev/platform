@@ -1,0 +1,22 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: registry
+  namespace: applications
+spec:
+  interval: 10m
+  releaseName: registry
+  targetNamespace: applications
+  chart:
+    spec:
+      chart: ./charts/registry
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: Secret
+      name: registry-secret
+      valuesKey: REGISTRY_URL
+      targetPath: ingress.hosts[0].host

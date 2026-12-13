@@ -1,0 +1,24 @@
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: registry
+  namespace: applications
+spec:
+  infisicalAuthRef:
+    name: applications
+    namespace: applications
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /lan/hostnames
+  targets:
+    - name: registry-secret
+      namespace: applications
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          REGISTRY_URL: '{{ .REGISTRY_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
