@@ -36,3 +36,14 @@ spec:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
+            env:
+              - name: INFISICAL_URL
+                value: http://infisical-infisical-standalone-infisical.infisical.svc.cluster.local:8080
+              - name: INFISICAL_IDENTITY_ID
+                value: 52e54ae5-7bba-40d6-a7ae-73646ce569f1
+              - name: INFISICAL_PROJECT_SLUG
+                value: hummingbirdlabs-dev-m77-b
+              - name: INFISICAL_ENVIRONMENT
+                value: prod
+              - name: INFISICAL_SECRET_PATH
+                value: /edge
