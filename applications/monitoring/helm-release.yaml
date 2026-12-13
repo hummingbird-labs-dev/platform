@@ -72,6 +72,7 @@ spec:
             command: ["sh", "-c", "chown -R 1000:2000 /prometheus"]
             securityContext:
               runAsUser: 0
+              runAsNonRoot: false
             volumeMounts:
               - name: prometheus-monitoring-prometheus-db
                 mountPath: /prometheus
