@@ -1,6 +1,6 @@
 # Deploy an app to the cluster (push pattern)
 
-Apps are deployed by their own GitHub Actions pipeline, not by Flux. Flux only manages the one-time prerequisites; the app repo owns only its values file and workflow; the chart is shared from `platform/charts/`. The workflow uses the chart from platform `main`, so chart changes apply on the next app deploy.
+Apps are deployed by their own GitHub Actions pipeline, not by Flux. Flux only manages the one-time prerequisites; the app repo owns only its values file and workflow; the chart is shared from `platform/charts/` and delivered as a versioned OCI artifact from `oci://registry.lan.hummingbirdlabs.dev/charts`. Apps pin a chart version, so chart changes reach an app only when its workflow bumps the pin.
 
 ```text
 push to main -> arc-runner-set builds image -> registry.lan.hummingbirdlabs.dev/<app>:sha-<sha>
@@ -24,7 +24,7 @@ Add `<NAME>_URL` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, 
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
 - `deploy/values.yaml`: values for a shared chart from `platform/charts/` (`nextjs` for Next.js static sites, `spring-boot-api` for JVM services); the workflow supplies `image.tag` and `ingress.host`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
-- `.github/workflows/build.yml` (copy from `site`, change `IMAGE` and `NAMESPACE`): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then check out the public `platform` repo for the chart, then run `helm upgrade --install <name> platform/charts/<chart> -n <name> --values deploy/values.yaml --atomic --wait` with `image.tag=sha-<sha>` and `ingress.host` read from `<name>-secret`.
+- `.github/workflows/build.yml` (copy from `site`, change `IMAGE` and `NAMESPACE`): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --values deploy/values.yaml --atomic --wait` with `image.tag=sha-<sha>` and `ingress.host` read from `<name>-secret`.
 
 ## Hostnames and exposure
 
@@ -34,3 +34,12 @@ Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through
 
 - Any workflow on `arc-runner-set` can use the runner service account, so bindings are limited to the app namespaces listed above.
 - Deploys are push-based: git does not hold the live image tag, and manual changes are not reverted. `--atomic` rolls a failed upgrade back automatically. Roll back by re-running an earlier workflow or applying an older `sha-` tag.
+
+## Chart versioning and publishing
+
+- `.github/workflows/publish-charts.yaml` (platform, `arc-runner-set`) runs on changes under `charts/nextjs/` on `main` (and `workflow_dispatch`). It lints, packages, and `helm push`es each chart listed in `CHARTS` to `oci://registry.lan.hummingbirdlabs.dev/charts`. No credentials are needed (the registry has no auth).
+- The version comes from `Chart.yaml`. Every chart change must bump `version`; if that version is already published the job warns and skips, so edits without a bump never ship.
+- To publish another shared chart, add its name to `CHARTS`. Charts may include `ci/values.yaml` for lint-only required values (excluded from the package via `.helmignore`).
+- Apps pin `CHART_VERSION` in their workflow. To adopt a new chart version, publish it first, then change the pin in the app repo.
+- Manual publish from a LAN machine: `helm package charts/<chart> && helm push <chart>-<version>.tgz oci://registry.lan.hummingbirdlabs.dev/charts`.
+- The registry sets `REGISTRY_HTTP_HOST` to its https host so upload redirects stay on TLS behind the internal-edge proxy; without it Helm pushes fail.

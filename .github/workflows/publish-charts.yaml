@@ -1,0 +1,45 @@
+name: Publish charts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "charts/nextjs/**"
+      - ".github/workflows/publish-charts.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: oci://registry.lan.hummingbirdlabs.dev/charts
+  # Shared charts consumed by app pipelines. Add a chart name here to publish it.
+  CHARTS: "nextjs"
+
+jobs:
+  publish:
+    # The registry is only reachable on the LAN, so this runs on in-cluster ARC runners.
+    runs-on: arc-runner-set
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: Lint, package, and push charts
+        run: |
+          for chart in $CHARTS; do
+            dir="charts/${chart}"
+            version=$(helm show chart "$dir" | awk '/^version:/ {print $2}')
+            lint_values=()
+            if [ -f "$dir/ci/values.yaml" ]; then lint_values=(--values "$dir/ci/values.yaml"); fi
+            helm lint "$dir" "${lint_values[@]}"
+
+            if helm show chart "${REGISTRY}/${chart}" --version "$version" >/dev/null 2>&1; then
+              echo "::warning::${chart} ${version} is already published; bump version in ${dir}/Chart.yaml to publish changes."
+              continue
+            fi
+
+            helm package "$dir" --destination /tmp/charts
+            helm push "/tmp/charts/${chart}-${version}.tgz" "$REGISTRY"
+          done
