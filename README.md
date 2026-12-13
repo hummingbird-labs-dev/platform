@@ -179,8 +179,6 @@ docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
 docker push registry.lan.<domain>/<app>:<tag>
 ```
 
-The old `container-registry1` LXC still exists and is untouched; decommissioning it is a separate follow-up.
-
 ## 🚀 Deploying Apps
 
 Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
