@@ -60,8 +60,7 @@ spec:
     logs:
       persistence:
         enabled: true
-        size: 5Gi
-        storageClassName: airflow-manual
+        existingClaim: airflow-logs
     dags:
       gitSync:
         enabled: true

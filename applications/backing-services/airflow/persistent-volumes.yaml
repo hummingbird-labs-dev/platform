@@ -32,3 +32,18 @@ metadata:
 provisioner: kubernetes.io/no-provisioner
 reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
+---
+# Owned by Flux (not the chart) so a failed Helm install/rollback never deletes the claim and strands the PV
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: airflow-logs
+  namespace: backing-services
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: airflow-manual
+  volumeName: airflow-logs
+  resources:
+    requests:
+      storage: 5Gi
