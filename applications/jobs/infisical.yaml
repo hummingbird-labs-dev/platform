@@ -25,6 +25,6 @@ spec:
       template:
         engineVersion: v1
         data:
-          WAREHOUSE_DB_URL: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.platform-services.svc.cluster.local:5432/warehouse'
+          WAREHOUSE_DB_URL: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.platform-services.svc.cluster.local.:5432/warehouse'
           YNAB_API_TOKEN: '{{ .YNAB_API_TOKEN.Value }}'
           YNAB_BUDGET_ID: '{{ .YNAB_BUDGET_ID.Value }}'
