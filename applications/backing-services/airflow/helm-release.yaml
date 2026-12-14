@@ -49,13 +49,14 @@ spec:
       - name: auth
         secret:
           secretName: airflow-core-secrets
+          # SimpleAuthManager opens the file in append mode at startup, so it must be writable
+          defaultMode: 0666
           items:
             - key: passwords.json
               path: passwords.json
     volumeMounts:
       - name: auth
         mountPath: /opt/airflow/auth
-        readOnly: true
     # Logs are on a node-pinned hostPath PV shared by every pod, so pin all pods to that node
     nodeSelector:
       kubernetes.io/hostname: k8s-node-2
