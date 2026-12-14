@@ -168,7 +168,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 A `registry:2` instance runs in its own `registry` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
-- **Host:** `REGISTRY_URL` from Infisical `/platform-services` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
+- **Host:** `REGISTRY_URL` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
 - **Storage:** 20Gi static `hostPath` PV (`registry-manual`, `/opt/registry/data` on `k8s-node-2`); the cluster has no dynamic provisioner.
 - **Large pushes:** the ingress sets `proxy-body-size: "0"`, 600s timeouts and disables request buffering.
@@ -193,9 +193,9 @@ Infisical keys (`InfisicalStaticSecret` `monitoring`, project `hummingbirdlabs-d
 
 | Path            | Key                                  | Value                                                  |
 | --------------- | ------------------------------------ | ------------------------------------------------------ |
-| `/platform-services` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
-| `/platform-services` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
-| `/platform-services` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
+| `/platform-services/monitoring` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
+| `/platform-services/monitoring` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
+| `/platform-services/monitoring` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
 
 Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
 
@@ -215,12 +215,12 @@ Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-
 
 | Path             | Key                                                   | Value                                                          |
 | ---------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| `/platform-services` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
-| `/platform-services` | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
-| `/platform-services` | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
-| `/platform-services` | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
-| `/platform-services` | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
-| `/platform-services` | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
+| `/platform-services/airflow` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
+| `/platform-services/airflow` | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
+| `/platform-services/airflow` | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
+| `/platform-services/airflow` | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
+| `/platform-services/airflow` | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
+| `/platform-services/airflow` | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
 
 One-time manual steps before the first reconcile:
 
@@ -250,9 +250,9 @@ The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) r
 
 | Path           | Key                     | Value                                                    |
 | -------------- | ----------------------- | -------------------------------------------------------- |
-| `/platform-services` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
-| `/applications` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
-| `/applications` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
+| `/platform-services/postgres` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
+| `/applications/etl-ynab` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
+| `/applications/etl-ynab` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
 
 - **Images:** pulled from the in-cluster container registry through its edge hostname (TLS at the edge, no auth), exactly like the `site` image, so no node or `imagePullSecrets` configuration is needed.
 - **Warehouse DB (one-time):** create the `etl` role and `warehouse` database with `airflow-dags/sql/bootstrap_warehouse.sql`:
@@ -270,7 +270,7 @@ Shared stateful services live in the `platform-services` namespace (`application
 
 ### Infisical layout
 
-One folder per layer in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the folders it needs): `/edge` (edge repo), `/platform-services` (Postgres, Airflow, registry, monitoring keys), `/applications` (homepage, site, uptime-kuma, etl-ynab keys). A key lives in the folder of the layer that owns it; consumers in another layer add that folder as an extra source (homepage reads `REGISTRY_URL` from `/platform-services`, `etl-ynab` reads `WAREHOUSE_DB_PASSWORD` from `/platform-services`).
+One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `uptime-kuma`, `homepage`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (homepage also reads `/applications/uptime-kuma` and `/platform-services/registry`; `etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
 
 ### Renaming/moving the Postgres namespace (`backing-services` → `platform-services`)
 
@@ -384,7 +384,7 @@ For each application that needs secrets from Infisical:
    - **Recommended:** always use `spec.targets[0].template` to
      *explicitly* project only the keys this app needs. This decouples
      what a folder holds from what a single app sees, so you can safely
-     store many shared secrets in one folder (e.g. `/applications`)
+     store many shared secrets in one folder (e.g. `/applications/<app>`)
      without leaking unrelated values into every consumer's Secret.
      Access each source value as `{{ .KEY_NAME.Value }}`.
 

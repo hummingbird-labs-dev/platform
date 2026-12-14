@@ -13,10 +13,10 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /applications
+      secretPath: /applications/etl-ynab
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /platform-services
+      secretPath: /platform-services/postgres
   targets:
     - name: etl-ynab
       namespace: jobs

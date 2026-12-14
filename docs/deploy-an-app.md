@@ -16,9 +16,9 @@ Copy `platform/platform/deploy-targets/site/` to `deploy-targets/<name>/`, repla
 - `namespace.yaml`: restricted Pod Security namespace.
 - `network-policy.yaml`: default-deny ingress except ingress-nginx.
 - `deployer-rbac.yaml`: Role for what `helm upgrade --install` needs (deployments, services, ingresses, serviceaccounts, configmaps, pods, and secrets for Helm release state) and a RoleBinding to the runner service account. Namespace-scoped; widen only if the chart needs more kinds.
-- `infisical.yaml`: syncs `<NAME>_URL` from Infisical `/applications` into `<name>-secret`.
+- `infisical.yaml`: syncs `<NAME>_URL` from Infisical `/applications/<name>` into `<name>-secret`.
 
-Add `<NAME>_URL` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications`), for example `site.lan.hummingbirdlabs.dev`. Validate with `kubectl kustomize platform`, then merge to `main`.
+Add `<NAME>_URL` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. Validate with `kubectl kustomize platform`, then merge to `main`.
 
 ## 2. App repo
 

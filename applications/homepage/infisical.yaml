@@ -12,10 +12,13 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /applications
+      secretPath: /applications/homepage
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /platform-services
+      secretPath: /applications/uptime-kuma
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /platform-services/registry
   targets:
     - name: homepage-secret
       namespace: applications
