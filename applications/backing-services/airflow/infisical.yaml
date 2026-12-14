@@ -56,3 +56,13 @@ spec:
           GIT_SYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
           GITSYNC_USERNAME: '{{ .AIRFLOW_GIT_SYNC_USERNAME.Value }}'
           GITSYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
+    - name: airflow-connections
+      namespace: backing-services
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          AIRFLOW_CONN_WAREHOUSE_DB: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.backing-services.svc.cluster.local:5432/warehouse'
+          AIRFLOW_CONN_YNAB_API: '{"conn_type": "http", "host": "https://api.ynab.com", "password": "{{ .YNAB_API_TOKEN.Value }}"}'
+          AIRFLOW_VAR_YNAB_BUDGET_ID: '{{ .YNAB_BUDGET_ID.Value }}'

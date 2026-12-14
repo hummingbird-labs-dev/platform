@@ -205,7 +205,8 @@ Apache Airflow runs in the `backing-services` namespace (`applications/backing-s
 
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
 - **Metadata DB:** the in-cluster Postgres (`postgresql.backing-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
-- **DAGs:** git-sync from a DAGs repo (branch `main`, `dags/` subfolder). It is currently `enabled: false` in the HelmRelease; create the repo, set the Infisical keys below, then flip `dags.gitSync.enabled` to `true`. Adding the YNAB ETL DAG is a commit to that repo; no cluster change.
+- **DAGs:** git-sync from [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) (branch `main`, `dags/` subfolder; `PYTHONPATH=/opt/airflow/dags/repo` so the repo's `common/` and `pipelines/` import). Adding a pipeline is a commit to that repo; no cluster change.
+- **ETL connections:** the `airflow-connections` secret becomes env vars `AIRFLOW_CONN_WAREHOUSE_DB` (Postgres `warehouse` database, role `etl`), `AIRFLOW_CONN_YNAB_API` and `AIRFLOW_VAR_YNAB_BUDGET_ID`. Pipelines never touch the `airflow` metadata DB.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
 - **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
 - **Namespace:** shared `backing-services` (see below).
@@ -220,6 +221,9 @@ Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-
 | `/credentials`   | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
 | `/credentials`   | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
 | `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the DAGs repo                               |
+| `/credentials`   | `WAREHOUSE_DB_PASSWORD`                               | Password of the `etl` Postgres user (URL-safe characters)      |
+| `/credentials`   | `YNAB_API_TOKEN`                                      | YNAB personal access token                                     |
+| `/credentials`   | `YNAB_BUDGET_ID`                                      | YNAB budget UUID, or `last-used`                               |
 | `/credentials`   | `AIRFLOW_GIT_SYNC_USERNAME`, `AIRFLOW_GIT_SYNC_PASSWORD` | Git username and read-only token (any value for a public repo) |
 
 One-time manual steps before the first reconcile:
@@ -229,6 +233,10 @@ One-time manual steps before the first reconcile:
 kubectl -n backing-services exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
   -c "CREATE USER airflow WITH PASSWORD '<AIRFLOW_DB_PASSWORD>'" \
   -c "CREATE DATABASE airflow OWNER airflow"
+
+# Create the ETL warehouse database and `etl` role (see airflow-dags/sql/bootstrap_warehouse.sql)
+kubectl exec -i -n backing-services postgresql-0 -- \
+  psql -U "$POSTGRES_USER" -v etl_password="'<WAREHOUSE_DB_PASSWORD>'" -f - < bootstrap_warehouse.sql
 
 # On k8s-node-2: log directory writable by the Airflow user (uid 50000, gid 0)
 sudo mkdir -p /opt/airflow/logs && sudo chown 50000:0 /opt/airflow/logs
