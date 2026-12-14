@@ -2,7 +2,7 @@ apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalStaticSecret
 metadata:
   name: postgres-secret
-  namespace: backing-services
+  namespace: platform-services
 spec:
   infisicalAuthRef:
     name: applications
@@ -12,13 +12,10 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /credentials
-    - projectSlug: hummingbirdlabs-dev-m77-b
-      environmentSlug: prod
-      secretPath: /lan/hostnames
+      secretPath: /platform-services
   targets:
     - name: postgres-auth
-      namespace: backing-services
+      namespace: platform-services
       kind: Secret
       creationPolicy: Owner
       template:

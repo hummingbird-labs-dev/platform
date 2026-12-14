@@ -28,7 +28,7 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: airflow-scheduler
-    namespace: backing-services
+    namespace: platform-services
   - kind: ServiceAccount
     name: airflow-triggerer
-    namespace: backing-services
+    namespace: platform-services

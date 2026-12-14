@@ -2,7 +2,7 @@ apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalStaticSecret
 metadata:
   name: airflow
-  namespace: backing-services
+  namespace: platform-services
 spec:
   infisicalAuthRef:
     name: applications
@@ -12,13 +12,10 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /lan/hostnames
-    - projectSlug: hummingbirdlabs-dev-m77-b
-      environmentSlug: prod
-      secretPath: /credentials
+      secretPath: /platform-services
   targets:
     - name: airflow-secret
-      namespace: backing-services
+      namespace: platform-services
       kind: Secret
       creationPolicy: Owner
       template:
@@ -27,15 +24,15 @@ spec:
           AIRFLOW_URL: '{{ .AIRFLOW_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
           AIRFLOW_DAGS_REPO_URL: '{{ .AIRFLOW_DAGS_REPO_URL.Value }}'
     - name: airflow-metadata
-      namespace: backing-services
+      namespace: platform-services
       kind: Secret
       creationPolicy: Owner
       template:
         engineVersion: v1
         data:
-          connection: 'postgresql://airflow:{{ .AIRFLOW_DB_PASSWORD.Value }}@postgresql.backing-services.svc.cluster.local:5432/airflow'
+          connection: 'postgresql://airflow:{{ .AIRFLOW_DB_PASSWORD.Value }}@postgresql.platform-services.svc.cluster.local:5432/airflow'
     - name: airflow-core-secrets
-      namespace: backing-services
+      namespace: platform-services
       kind: Secret
       creationPolicy: Owner
       template:

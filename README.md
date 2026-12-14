@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            backing-services (postgres, airflow), homepage, monitoring, registry, uptime-kuma
+├── applications/            platform-services (postgres, airflow), homepage, monitoring, registry, uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -168,7 +168,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 A `registry:2` instance runs in its own `registry` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
-- **Host:** `REGISTRY_URL` from Infisical `/lan/hostnames` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
+- **Host:** `REGISTRY_URL` from Infisical `/platform-services` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
 - **Storage:** 20Gi static `hostPath` PV (`registry-manual`, `/opt/registry/data` on `k8s-node-2`); the cluster has no dynamic provisioner.
 - **Large pushes:** the ingress sets `proxy-body-size: "0"`, 600s timeouts and disables request buffering.
@@ -193,45 +193,45 @@ Infisical keys (`InfisicalStaticSecret` `monitoring`, project `hummingbirdlabs-d
 
 | Path            | Key                                  | Value                                                  |
 | --------------- | ------------------------------------ | ------------------------------------------------------ |
-| `/lan/hostnames` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
-| `/lan/hostnames` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
-| `/credentials`  | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
+| `/platform-services` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
+| `/platform-services` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
+| `/platform-services` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
 
 Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
 
 ## 🌬️ Airflow
 
-Apache Airflow runs in the `backing-services` namespace (`applications/backing-services/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
+Apache Airflow runs in the `platform-services` namespace (`applications/platform-services/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
 
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
-- **Metadata DB:** the in-cluster Postgres (`postgresql.backing-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
+- **Metadata DB:** the in-cluster Postgres (`postgresql.platform-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
 - **DAGs:** git-sync from [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) (branch `main`, `dags/` subfolder; `PYTHONPATH=/opt/airflow/dags/repo` so the repo's `common/` and `pipelines/` import). Adding a pipeline is a commit to that repo; no cluster change.
 - **ETL pipelines:** DAGs are thin `KubernetesPodOperator` tasks that run each pipeline's own image (`registry.lan.<domain>/etl-<name>`, built by that pipeline's repo CI) in the `jobs` namespace (see below). Airflow itself holds no pipeline credentials.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
 - **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
-- **Namespace:** shared `backing-services` (see below).
+- **Namespace:** shared `platform-services` (see below).
 
 Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-m77-b`, env `prod`):
 
 | Path             | Key                                                   | Value                                                          |
 | ---------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| `/lan/hostnames` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
-| `/credentials`   | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
-| `/credentials`   | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
-| `/credentials`   | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
-| `/credentials`   | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
-| `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
+| `/platform-services` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
+| `/platform-services` | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
+| `/platform-services` | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
+| `/platform-services` | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
+| `/platform-services` | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
+| `/platform-services` | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
 
 One-time manual steps before the first reconcile:
 
 ```bash
 # Create the metadata database and user in Postgres (use the AIRFLOW_DB_PASSWORD value)
-kubectl -n backing-services exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
+kubectl -n platform-services exec -it postgresql-0 -- psql -U "$POSTGRES_USER" \
   -c "CREATE USER airflow WITH PASSWORD '<AIRFLOW_DB_PASSWORD>'" \
   -c "CREATE DATABASE airflow OWNER airflow"
 
 # Create the ETL warehouse database and `etl` role (see airflow-dags/sql/bootstrap_warehouse.sql)
-kubectl exec -i -n backing-services postgresql-0 -- \
+kubectl exec -i -n platform-services postgresql-0 -- \
   psql -U "$POSTGRES_USER" -v etl_password="'<WAREHOUSE_DB_PASSWORD>'" -f - < bootstrap_warehouse.sql
 
 # On k8s-node-2: log directory writable by the Airflow user (uid 50000, gid 0)
@@ -250,57 +250,58 @@ The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) r
 
 | Path           | Key                     | Value                                                    |
 | -------------- | ----------------------- | -------------------------------------------------------- |
-| `/credentials` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
-| `/credentials` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
-| `/credentials` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
+| `/platform-services` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
+| `/applications` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
+| `/applications` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
 
 - **Images:** pulled from the in-cluster container registry through its edge hostname (TLS at the edge, no auth), exactly like the `site` image, so no node or `imagePullSecrets` configuration is needed.
 - **Warehouse DB (one-time):** create the `etl` role and `warehouse` database with `airflow-dags/sql/bootstrap_warehouse.sql`:
 
 ```bash
-kubectl exec -i -n backing-services postgresql-0 -- sh -c \
+kubectl exec -i -n platform-services postgresql-0 -- sh -c \
   'psql -U "$POSTGRES_USER" -v etl_password="'"'"'<WAREHOUSE_DB_PASSWORD>'"'"'" -f -' < bootstrap_warehouse.sql
 ```
 
 Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/infisical.yaml`, a DAG in `airflow-dags` (see its README).
 
-## 🗄️ Backing services
+## 🗄️ Platform services
 
-Shared stateful services live in the `backing-services` namespace (`applications/backing-services/`): `postgres/` (plain StatefulSet, `postgresql.backing-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `backing-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/backing-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `backing-services` that still use the shared `applications` `InfisicalAuth`.
+Shared stateful services live in the `platform-services` namespace (`applications/platform-services/`): `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
-### Moving Postgres between namespaces (from `applications` to `backing-services`)
+### Infisical layout
 
-The data lives on the `data-postgres-0` PV (`persistentVolumeReclaimPolicy: Retain`, `/opt/postgres/data` on `k8s-node-1`). Deleting the old claim or namespace never deletes that directory; the claim only has to be recreated in the new namespace and the PV unbound from the old claim. Flux does not prune the StatefulSet's PVC (it is created by the StatefulSet, not in git), so the old claim must be removed by hand. Run this **before** merging/pushing the change that Flux reconciles:
+One folder per layer in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the folders it needs): `/edge` (edge repo), `/platform-services` (Postgres, Airflow, registry, monitoring keys), `/applications` (homepage, site, uptime-kuma, etl-ynab keys). A key lives in the folder of the layer that owns it; consumers in another layer add that folder as an extra source (homepage reads `REGISTRY_URL` from `/platform-services`, `etl-ynab` reads `WAREHOUSE_DB_PASSWORD` from `/platform-services`).
+
+### Renaming/moving the Postgres namespace (`backing-services` → `platform-services`)
+
+The data lives on the `data-postgres-0` PV (`persistentVolumeReclaimPolicy: Retain`, `/opt/postgres/data` on `k8s-node-1`). Deleting the old claim or namespace never deletes that directory; the claim only has to be recreated in the new namespace and the PV unbound from the old claim. Flux does not prune the StatefulSet's PVC (it is created by the StatefulSet, not in git), so the old claim must be removed by hand. Run this **before** pushing the change that Flux reconciles:
 
 ```bash
 # 1. Stop Flux from reconciling the old layout and take a safety dump
 flux suspend kustomization applications
-kubectl -n applications exec postgresql-0 -- sh -c 'pg_dumpall -U "$POSTGRES_USER"' > postgres-backup.sql   # keep outside git
+kubectl -n backing-services exec postgresql-0 -- sh -c 'pg_dumpall -U "$POSTGRES_USER"' > postgres-backup.sql   # keep outside git
 
 # 2. Stop Postgres and confirm the PV is Retain
-kubectl -n applications scale statefulset postgresql --replicas=0
+kubectl -n backing-services scale statefulset postgresql --replicas=0
 kubectl get pv data-postgres-0 -o jsonpath='{.spec.persistentVolumeReclaimPolicy}{"\n"}'   # must print Retain
 
 # 3. Remove the old objects; the PV goes Released and the data stays on disk
-kubectl -n applications delete statefulset postgresql
-kubectl -n applications delete pvc data-postgresql-0
-kubectl -n applications delete svc postgres-postgresql postgresql
-kubectl -n applications delete infisicalstaticsecret postgres-secret
-kubectl -n applications delete secret postgres-auth --ignore-not-found
+kubectl -n backing-services delete statefulset postgresql
+kubectl -n backing-services delete pvc data-postgresql-0
 
 # 4. Clear the stale claimRef so the new claim can bind the same PV
 kubectl patch pv data-postgres-0 --type merge -p '{"spec":{"claimRef":null}}'
 
 # 5. Push the change and resume Flux. The new StatefulSet creates
-#    backing-services/data-postgresql-0 which binds data-postgres-0 (the only PV in `postgres-manual`).
+#    platform-services/data-postgresql-0 which binds data-postgres-0 (the only PV in `postgres-manual`).
 flux resume kustomization applications
 flux reconcile kustomization platform-baselines --with-source
 flux reconcile kustomization applications
-kubectl -n backing-services get pods,pvc
-kubectl get pv data-postgres-0   # Bound to backing-services/data-postgresql-0
+kubectl -n platform-services get pods,pvc
+kubectl get pv data-postgres-0   # Bound to platform-services/data-postgresql-0
 ```
 
-Clients still pointing at `postgresql.applications` must be updated to `postgresql.backing-services.svc.cluster.local`. The old `airflow` namespace was never part of a pushed release; if it exists, deleting it leaves `/opt/airflow/logs` intact (PV `Retain`) and the `airflow-logs` PV only needs its `claimRef` cleared like above.
+Clients must use `postgresql.platform-services.svc.cluster.local`. The same `claimRef` clearing applies to the `airflow-logs` PV.
 
 ## 🚀 Deploying Apps
 
@@ -383,7 +384,7 @@ For each application that needs secrets from Infisical:
    - **Recommended:** always use `spec.targets[0].template` to
      *explicitly* project only the keys this app needs. This decouples
      what a folder holds from what a single app sees, so you can safely
-     store many shared secrets in one folder (e.g. `/lan/hostnames`)
+     store many shared secrets in one folder (e.g. `/applications`)
      without leaking unrelated values into every consumer's Secret.
      Access each source value as `{{ .KEY_NAME.Value }}`.
 

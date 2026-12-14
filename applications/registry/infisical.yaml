@@ -12,7 +12,7 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /lan/hostnames
+      secretPath: /platform-services
   targets:
     - name: registry-secret
       namespace: registry

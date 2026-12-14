@@ -5,5 +5,5 @@ resources:
   - uptime-kuma
   - registry
   - monitoring
-  - backing-services
+  - platform-services
   - jobs

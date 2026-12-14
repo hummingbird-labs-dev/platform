@@ -12,10 +12,7 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /lan/hostnames
-    - projectSlug: hummingbirdlabs-dev-m77-b
-      environmentSlug: prod
-      secretPath: /credentials
+      secretPath: /platform-services
   targets:
     - name: monitoring-secret
       namespace: monitoring

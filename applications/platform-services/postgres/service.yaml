@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres-postgresql
-  namespace: backing-services
+  namespace: platform-services
   labels:
     app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: postgres
@@ -23,7 +23,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgresql
-  namespace: backing-services
+  namespace: platform-services
   labels:
     app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: postgres

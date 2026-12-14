@@ -3,9 +3,9 @@ kind: Kustomization
 resources:
   - applications-namespace.yaml
   - applications-default-deny-ingress.yaml
-  - backing-services-namespace.yaml
-  - backing-services-default-deny-ingress.yaml
-  - backing-services-postgres-clients.yaml
+  - platform-services-namespace.yaml
+  - platform-services-default-deny-ingress.yaml
+  - platform-services-postgres-clients.yaml
   - registry-namespace.yaml
   - registry-default-deny-ingress.yaml
   - monitoring-namespace.yaml

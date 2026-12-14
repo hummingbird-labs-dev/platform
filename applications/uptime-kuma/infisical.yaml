@@ -12,7 +12,7 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /lan/hostnames
+      secretPath: /applications
   targets:
     - name: uptime-kuma-secret
       namespace: applications

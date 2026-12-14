@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgresql
-  namespace: backing-services
+  namespace: platform-services
   labels:
     app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: postgres

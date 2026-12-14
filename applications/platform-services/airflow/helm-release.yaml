@@ -2,11 +2,11 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: airflow
-  namespace: backing-services
+  namespace: platform-services
 spec:
   interval: 10m
   releaseName: airflow
-  targetNamespace: backing-services
+  targetNamespace: platform-services
   install:
     remediation:
       retries: 3
@@ -17,11 +17,11 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: apache-airflow
-        namespace: backing-services
+        namespace: platform-services
   values:
     # LocalExecutor: the scheduler runs tasks itself, so no Celery workers, Redis or Flower
     executor: LocalExecutor
-    # Metadata DB is the in-cluster Postgres (backing-services namespace), not a bundled one
+    # Metadata DB is the in-cluster Postgres (platform-services namespace), not a bundled one
     postgresql:
       enabled: false
     redis:

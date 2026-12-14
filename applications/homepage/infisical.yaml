@@ -12,7 +12,10 @@ spec:
   sources:
     - projectSlug: hummingbirdlabs-dev-m77-b
       environmentSlug: prod
-      secretPath: /lan/hostnames
+      secretPath: /applications
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /platform-services
   targets:
     - name: homepage-secret
       namespace: applications

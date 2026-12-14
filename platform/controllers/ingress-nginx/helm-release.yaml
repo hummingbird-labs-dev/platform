@@ -28,4 +28,4 @@ spec:
           value: ""
           effect: NoSchedule
     tcp:
-      "5432": "backing-services/postgres-postgresql:5432"
+      "5432": "platform-services/postgres-postgresql:5432"
