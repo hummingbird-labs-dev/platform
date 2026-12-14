@@ -220,11 +220,10 @@ Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-
 | `/credentials`   | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
 | `/credentials`   | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
 | `/credentials`   | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
-| `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the DAGs repo                               |
+| `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
 | `/credentials`   | `WAREHOUSE_DB_PASSWORD`                               | Password of the `etl` Postgres user (URL-safe characters)      |
 | `/credentials`   | `YNAB_API_TOKEN`                                      | YNAB personal access token                                     |
 | `/credentials`   | `YNAB_BUDGET_ID`                                      | YNAB budget UUID, or `last-used`                               |
-| `/credentials`   | `AIRFLOW_GIT_SYNC_USERNAME`, `AIRFLOW_GIT_SYNC_PASSWORD` | Git username and read-only token (any value for a public repo) |
 
 One-time manual steps before the first reconcile:
 

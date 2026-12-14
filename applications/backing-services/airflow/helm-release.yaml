@@ -67,13 +67,12 @@ spec:
         enabled: true
         existingClaim: airflow-logs
     dags:
-      # Repo: hummingbird-labs-dev/airflow-dags (URL and credentials come from Infisical)
+      # Public repo hummingbird-labs-dev/airflow-dags: no git credentials; URL comes from Infisical
       gitSync:
         enabled: true
         branch: main
         subPath: dags
         ref: main
-        credentialsSecret: airflow-git-credentials
         resources:
           requests:
             cpu: 10m

@@ -45,17 +45,6 @@ spec:
           api-secret-key: '{{ .AIRFLOW_API_SECRET_KEY.Value }}'
           jwt-secret: '{{ .AIRFLOW_JWT_SECRET.Value }}'
           passwords.json: '{"admin": "{{ .AIRFLOW_ADMIN_PASSWORD.Value }}"}'
-    - name: airflow-git-credentials
-      namespace: backing-services
-      kind: Secret
-      creationPolicy: Owner
-      template:
-        engineVersion: v1
-        data:
-          GIT_SYNC_USERNAME: '{{ .AIRFLOW_GIT_SYNC_USERNAME.Value }}'
-          GIT_SYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
-          GITSYNC_USERNAME: '{{ .AIRFLOW_GIT_SYNC_USERNAME.Value }}'
-          GITSYNC_PASSWORD: '{{ .AIRFLOW_GIT_SYNC_PASSWORD.Value }}'
     - name: airflow-connections
       namespace: backing-services
       kind: Secret
