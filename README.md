@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            platform-services (postgres, airflow), homepage, monitoring, registry, uptime-kuma
+├── applications/            platform-services (postgres, airflow), monitoring, registry, uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -270,7 +270,7 @@ Shared stateful services live in the `platform-services` namespace (`application
 
 ### Infisical layout
 
-One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `uptime-kuma`, `homepage`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (homepage also reads `/applications/uptime-kuma` and `/platform-services/registry`; `etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
+One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `uptime-kuma`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
 
 ### Renaming/moving the Postgres namespace (`backing-services` → `platform-services`)
 
@@ -375,7 +375,7 @@ For each application that needs secrets from Infisical:
    URL bar while inside the project, e.g. `hummingbirdlabs-dev-a1b2`).
 2. **In this repo**: add a single `infisical.yaml` file under the app's
    directory containing only an `InfisicalStaticSecret` (see
-   `applications/homepage/infisical.yaml` as the canonical example). Set:
+   `applications/uptime-kuma/infisical.yaml` as the canonical example). Set:
    - `spec.sources[0].projectSlug` to the Project Slug from step 1.
    - `spec.sources[0].secretPath` to `/` or `/<folder>` matching where
      the secrets live in Infisical.
