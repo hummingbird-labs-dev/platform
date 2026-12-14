@@ -39,6 +39,8 @@ spec:
     createUserJob:
       enabled: false
     env:
+      - name: AIRFLOW__CORE__AUTH_MANAGER
+        value: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
       - name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS
         value: "admin:admin"
       - name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE
