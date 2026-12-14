@@ -128,6 +128,8 @@ spec:
     # Helm post-install hooks deadlock with Flux's wait (pods wait for the migration job)
     migrateDatabaseJob:
       useHelmHooks: false
+      # Job templates are immutable; clean up quickly so the next upgrade can recreate it
+      ttlSecondsAfterFinished: 30
       resources:
         requests:
           cpu: 100m
