@@ -31,7 +31,7 @@ data:
   services.yaml: |
     - Infrastructure:
         - PVE:
-            href: "{{HOMEPAGE_VAR_PVE_URL}}"
+            href: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
             description: Virtualization Platform
             icon: mdi-server
         - UniFi:

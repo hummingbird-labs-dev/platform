@@ -141,7 +141,7 @@ spec:
   valuesFrom:
     - kind: Secret
       name: airflow-secret
-      valuesKey: AIRFLOW_URL
+      valuesKey: AIRFLOW_HOSTNAME
       targetPath: ingress.apiServer.hosts[0].name
     - kind: Secret
       name: airflow-secret

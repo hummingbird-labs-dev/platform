@@ -21,7 +21,7 @@ spec:
       template:
         engineVersion: v1
         data:
-          AIRFLOW_URL: '{{ .AIRFLOW_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          AIRFLOW_HOSTNAME: '{{ .AIRFLOW_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
           AIRFLOW_DAGS_REPO_URL: '{{ .AIRFLOW_DAGS_REPO_URL.Value }}'
     - name: airflow-metadata
       namespace: platform-services

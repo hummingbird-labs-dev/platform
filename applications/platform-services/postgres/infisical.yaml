@@ -23,4 +23,4 @@ spec:
         data:
           postgres-password: '{{ .POSTGRES_PASSWORD.Value }}'
           postgres-user: '{{ .POSTGRES_USER.Value }}'
-          postgres-url: '{{ .POSTGRES_URL.Value }}'
+          postgres-hostname: '{{ .POSTGRES_HOSTNAME.Value }}'

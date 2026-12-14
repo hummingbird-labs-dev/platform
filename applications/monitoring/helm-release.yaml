@@ -145,5 +145,5 @@ spec:
   valuesFrom:
     - kind: Secret
       name: monitoring-secret
-      valuesKey: GRAFANA_URL
+      valuesKey: GRAFANA_HOSTNAME
       targetPath: grafana.ingress.hosts[0]

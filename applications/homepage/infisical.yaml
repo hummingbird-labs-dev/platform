@@ -27,8 +27,9 @@ spec:
       template:
         engineVersion: v1
         data:
-          PROXMOX_URL: "{{ .PROXMOX_URL.Value }}"
-          UNIFI_URL: "{{ .UNIFI_URL.Value }}"
-          REGISTRY_URL: "{{ .REGISTRY_URL.Value }}"
-          UPTIME_KUMA_STATUS_URL: "{{ .UPTIME_KUMA_STATUS_URL.Value }}"
-          UPTIME_KUMA_URL: "{{ .UPTIME_KUMA_URL.Value }}"
+          # Homepage substitutes {{HOMEPAGE_VAR_*}} from env; Infisical holds bare hostnames, so the https:// scheme is added here (TLS terminates at the edge)
+          HOMEPAGE_VAR_PROXMOX_URL: 'https://{{ .PROXMOX_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          HOMEPAGE_VAR_UNIFI_URL: 'https://{{ .UNIFI_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          HOMEPAGE_VAR_REGISTRY_URL: 'https://{{ .REGISTRY_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          HOMEPAGE_VAR_UPTIME_KUMA_STATUS_URL: 'https://{{ .UPTIME_KUMA_STATUS_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          HOMEPAGE_VAR_UPTIME_KUMA_URL: 'https://{{ .UPTIME_KUMA_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'

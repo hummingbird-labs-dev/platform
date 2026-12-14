@@ -30,5 +30,5 @@ spec:
   valuesFrom:
     - kind: Secret
       name: uptime-kuma-secret
-      valuesKey: UPTIME_KUMA_URL
+      valuesKey: UPTIME_KUMA_HOSTNAME
       targetPath: ingress.hosts[0].host

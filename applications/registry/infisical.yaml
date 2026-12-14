@@ -21,4 +21,4 @@ spec:
       template:
         engineVersion: v1
         data:
-          REGISTRY_URL: '{{ .REGISTRY_URL.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
+          REGISTRY_HOSTNAME: '{{ .REGISTRY_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'

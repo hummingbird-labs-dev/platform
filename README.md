@@ -168,11 +168,11 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 A `registry:2` instance runs in its own `registry` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
-- **Host:** `REGISTRY_URL` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
+- **Host:** `REGISTRY_HOSTNAME` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
 - **Storage:** 20Gi static `hostPath` PV (`registry-manual`, `/opt/registry/data` on `k8s-node-2`); the cluster has no dynamic provisioner.
 - **Large pushes:** the ingress sets `proxy-body-size: "0"`, 600s timeouts and disables request buffering.
-- The chart fails to render if `REGISTRY_URL` is empty, so the ingress can never match every host.
+- The chart fails to render if `REGISTRY_HOSTNAME` is empty, so the ingress can never match every host.
 
 ```bash
 docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
@@ -184,7 +184,7 @@ docker push registry.lan.<domain>/<app>:<tag>
 `kube-prometheus-stack` runs in the `monitoring` namespace (`applications/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
 
 - **Prometheus:** 15-day retention (also capped at 17GB), 20Gi static `hostPath` PV (`prometheus-manual`, `/opt/monitoring/prometheus` on `k8s-node-3`). The Prometheus operator needs the `prometheus-manual` StorageClass object, so it is declared next to the PV; a root init container fixes data directory ownership.
-- **Grafana:** default Kubernetes dashboards, 2Gi PV (`grafana-manual`, `/opt/monitoring/grafana` on `k8s-node-3`), ingress host from `GRAFANA_URL`, routed by the internal edge to ingress-nginx (TLS terminates at the edge).
+- **Grafana:** default Kubernetes dashboards, 2Gi PV (`grafana-manual`, `/opt/monitoring/grafana` on `k8s-node-3`), ingress host from `GRAFANA_HOSTNAME`, routed by the internal edge to ingress-nginx (TLS terminates at the edge).
 - **Alertmanager:** enabled with defaults and no receivers. Etcd, scheduler, controller-manager and kube-proxy scraping is disabled because kubeadm binds them to localhost.
 - **Non-cluster hosts:** Prometheus scrapes node_exporter (`:9100`) on the edge LXCs and Proxmox through `additionalScrapeConfigs`. The secret is rendered from Infisical, so no addresses are in git. The exporter is installed by `configuration/playbooks/node-exporter.yml`.
 - **Namespace:** `privileged` Pod Security (node-exporter needs host access) with a default-deny ingress `NetworkPolicy` that allows ingress-nginx and same-namespace traffic.
@@ -193,7 +193,7 @@ Infisical keys (`InfisicalStaticSecret` `monitoring`, project `hummingbirdlabs-d
 
 | Path            | Key                                  | Value                                                  |
 | --------------- | ------------------------------------ | ------------------------------------------------------ |
-| `/platform-services/monitoring` | `GRAFANA_URL`                        | Grafana hostname (`grafana.lan.<domain>`)              |
+| `/platform-services/monitoring` | `GRAFANA_HOSTNAME`                   | Grafana hostname (`grafana.lan.<domain>`)              |
 | `/platform-services/monitoring` | `NODE_EXPORTER_TARGETS`              | Comma-separated `host:9100` list of non-cluster hosts  |
 | `/platform-services/monitoring` | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Grafana admin login                          |
 
@@ -208,14 +208,14 @@ Apache Airflow runs in the `platform-services` namespace (`applications/platform
 - **DAGs:** git-sync from [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) (branch `main`, `dags/` subfolder; `PYTHONPATH=/opt/airflow/dags/repo` so the repo's `common/` and `pipelines/` import). Adding a pipeline is a commit to that repo; no cluster change.
 - **ETL pipelines:** DAGs are thin `KubernetesPodOperator` tasks that run each pipeline's own image (`registry.lan.<domain>/etl-<name>`, built by that pipeline's repo CI) in the `jobs` namespace (see below). Airflow itself holds no pipeline credentials.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
-- **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
+- **UI/API:** ingress-nginx host from `AIRFLOW_HOSTNAME`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
 - **Namespace:** shared `platform-services` (see below).
 
 Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-m77-b`, env `prod`):
 
 | Path             | Key                                                   | Value                                                          |
 | ---------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| `/platform-services/airflow` | `AIRFLOW_URL`                                         | Airflow hostname (`airflow.lan.<domain>`)                      |
+| `/platform-services/airflow` | `AIRFLOW_HOSTNAME`                                    | Airflow hostname (`airflow.lan.<domain>`)                      |
 | `/platform-services/airflow` | `AIRFLOW_DB_PASSWORD`                                 | Password of the `airflow` Postgres user (URL-safe characters)  |
 | `/platform-services/airflow` | `AIRFLOW_FERNET_KEY`                                  | Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`) |
 | `/platform-services/airflow` | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
@@ -398,7 +398,7 @@ For each application that needs secrets from Infisical:
        template:
          engineVersion: v1
          data:
-           APP_URL: "{{ .APP_URL.Value }}"
+           APP_HOSTNAME: "{{ .APP_HOSTNAME.Value }}"
            # only the keys this app actually needs
    ```
 3. **In the app's kustomization**: add `- infisical.yaml` to `resources`.
