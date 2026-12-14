@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            platform-services (postgres, airflow), monitoring, registry, uptime-kuma
+├── applications/            platform-services (postgres, airflow, registry, monitoring), uptime-kuma
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -166,7 +166,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-A `registry:2` instance runs in its own `registry` namespace (`applications/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
+A `registry:2` instance runs in its own `registry` namespace (`applications/platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
 - **Host:** `REGISTRY_HOSTNAME` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
@@ -181,7 +181,7 @@ docker push registry.lan.<domain>/<app>:<tag>
 
 ## 📊 Monitoring
 
-`kube-prometheus-stack` runs in the `monitoring` namespace (`applications/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
+`kube-prometheus-stack` runs in the `monitoring` namespace (`applications/platform-services/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
 
 - **Prometheus:** 15-day retention (also capped at 17GB), 20Gi static `hostPath` PV (`prometheus-manual`, `/opt/monitoring/prometheus` on `k8s-node-3`). The Prometheus operator needs the `prometheus-manual` StorageClass object, so it is declared next to the PV; a root init container fixes data directory ownership.
 - **Grafana:** default Kubernetes dashboards, 2Gi PV (`grafana-manual`, `/opt/monitoring/grafana` on `k8s-node-3`), ingress host from `GRAFANA_HOSTNAME`, routed by the internal edge to ingress-nginx (TLS terminates at the edge).
