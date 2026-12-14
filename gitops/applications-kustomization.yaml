@@ -6,6 +6,7 @@ metadata:
 spec:
   dependsOn:
     - name: platform-baselines
+    - name: platform-services
   interval: 10m
   path: ./applications
   prune: true

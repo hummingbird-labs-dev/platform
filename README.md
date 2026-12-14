@@ -101,7 +101,8 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
-├── applications/            platform-services (postgres, airflow, registry, monitoring), uptime-kuma
+├── platform-services/       Shared services layer: postgres, airflow, registry, monitoring
+├── applications/            Workloads: uptime-kuma, jobs
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -166,7 +167,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-A `registry:2` instance runs in its own `registry` namespace (`applications/platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
+A `registry:2` instance runs in its own `registry` namespace (`platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
 - **Host:** `REGISTRY_HOSTNAME` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
@@ -181,7 +182,7 @@ docker push registry.lan.<domain>/<app>:<tag>
 
 ## 📊 Monitoring
 
-`kube-prometheus-stack` runs in the `monitoring` namespace (`applications/platform-services/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
+`kube-prometheus-stack` runs in the `monitoring` namespace (`platform-services/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
 
 - **Prometheus:** 15-day retention (also capped at 17GB), 20Gi static `hostPath` PV (`prometheus-manual`, `/opt/monitoring/prometheus` on `k8s-node-3`). The Prometheus operator needs the `prometheus-manual` StorageClass object, so it is declared next to the PV; a root init container fixes data directory ownership.
 - **Grafana:** default Kubernetes dashboards, 2Gi PV (`grafana-manual`, `/opt/monitoring/grafana` on `k8s-node-3`), ingress host from `GRAFANA_HOSTNAME`, routed by the internal edge to ingress-nginx (TLS terminates at the edge).
@@ -201,7 +202,7 @@ Also add the Grafana hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [
 
 ## 🌬️ Airflow
 
-Apache Airflow runs in the `platform-services` namespace (`applications/platform-services/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
+Apache Airflow runs in the `platform-services` namespace (`platform-services/airflow/`) as a Flux `HelmRelease` of the official `apache-airflow` chart (pinned `1.22.x`, Airflow 3).
 
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
 - **Metadata DB:** the in-cluster Postgres (`postgresql.platform-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
@@ -266,7 +267,7 @@ Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/inf
 
 ## 🗄️ Platform services
 
-Shared stateful services live in the `platform-services` namespace (`applications/platform-services/`): `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
+Shared stateful services live in the `platform-services` namespace (`platform-services/`): `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
 ### Infisical layout
 
