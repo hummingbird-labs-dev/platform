@@ -35,7 +35,7 @@ spec:
     fernetKeySecretName: airflow-core-secrets
     apiSecretKeySecretName: airflow-core-secrets
     jwtSecretName: airflow-core-secrets
-    # Airflow 3 SimpleAuthManager; the admin password comes from the mounted passwords file
+    # Airflow 3 SimpleAuthManager; the admin password comes from a passwords file copied from a secret
     createUserJob:
       enabled: false
     env:
@@ -45,18 +45,6 @@ spec:
         value: "admin:admin"
       - name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE
         value: /opt/airflow/auth/passwords.json
-    volumes:
-      - name: auth
-        secret:
-          secretName: airflow-core-secrets
-          # SimpleAuthManager opens the file in append mode at startup, so it must be writable
-          defaultMode: 0666
-          items:
-            - key: passwords.json
-              path: passwords.json
-    volumeMounts:
-      - name: auth
-        mountPath: /opt/airflow/auth
     # Logs are on a node-pinned hostPath PV shared by every pod, so pin all pods to that node
     nodeSelector:
       kubernetes.io/hostname: k8s-node-2
@@ -93,6 +81,30 @@ spec:
         limits:
           memory: 1536Mi
     apiServer:
+      # SimpleAuthManager opens the passwords file for append at startup, and secret mounts are read-only,
+      # so an init container copies it to a writable emptyDir
+      extraVolumes:
+        - name: auth-secret
+          secret:
+            secretName: airflow-core-secrets
+            items:
+              - key: passwords.json
+                path: passwords.json
+        - name: auth
+          emptyDir: {}
+      extraVolumeMounts:
+        - name: auth
+          mountPath: /opt/airflow/auth
+      extraInitContainers:
+        - name: copy-auth-passwords
+          image: busybox:1.36
+          command: ["sh", "-c", "cp /src/passwords.json /dst/passwords.json && chown 50000:0 /dst/passwords.json && chmod 600 /dst/passwords.json"]
+          volumeMounts:
+            - name: auth-secret
+              mountPath: /src
+              readOnly: true
+            - name: auth
+              mountPath: /dst
       resources:
         requests:
           cpu: 100m
