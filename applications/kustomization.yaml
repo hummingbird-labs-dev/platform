@@ -6,3 +6,4 @@ resources:
   - registry
   - monitoring
   - backing-services
+  - jobs

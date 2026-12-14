@@ -1,0 +1,10 @@
+# Job pods only make outbound calls (Postgres, external APIs); nothing may connect in
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobs-default-deny-ingress
+  namespace: jobs
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress

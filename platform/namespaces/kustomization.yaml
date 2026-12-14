@@ -10,3 +10,5 @@ resources:
   - registry-default-deny-ingress.yaml
   - monitoring-namespace.yaml
   - monitoring-default-deny-ingress.yaml
+  - jobs-namespace.yaml
+  - jobs-default-deny-ingress.yaml

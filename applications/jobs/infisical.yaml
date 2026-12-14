@@ -1,0 +1,27 @@
+# Per-pipeline env for pods run by Airflow. One Secret per pipeline, named after its repo.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: etl-ynab
+  namespace: jobs
+spec:
+  infisicalAuthRef:
+    name: applications
+    namespace: applications
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /credentials
+  targets:
+    - name: etl-ynab
+      namespace: jobs
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          WAREHOUSE_DB_URL: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.backing-services.svc.cluster.local:5432/warehouse'
+          YNAB_API_TOKEN: '{{ .YNAB_API_TOKEN.Value }}'
+          YNAB_BUDGET_ID: '{{ .YNAB_BUDGET_ID.Value }}'

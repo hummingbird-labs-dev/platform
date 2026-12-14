@@ -48,17 +48,6 @@ spec:
       # The DAGs repo root holds shared code (common/, pipelines/) next to dags/
       - name: PYTHONPATH
         value: /opt/airflow/dags/repo
-    # Connections/variables for the ETL pipelines, synced from Infisical (see infisical.yaml)
-    secret:
-      - envName: AIRFLOW_CONN_WAREHOUSE_DB
-        secretName: airflow-connections
-        secretKey: AIRFLOW_CONN_WAREHOUSE_DB
-      - envName: AIRFLOW_CONN_YNAB_API
-        secretName: airflow-connections
-        secretKey: AIRFLOW_CONN_YNAB_API
-      - envName: AIRFLOW_VAR_YNAB_BUDGET_ID
-        secretName: airflow-connections
-        secretKey: AIRFLOW_VAR_YNAB_BUDGET_ID
     # Logs are on a node-pinned hostPath PV shared by every pod, so pin all pods to that node
     nodeSelector:
       kubernetes.io/hostname: k8s-node-2

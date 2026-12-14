@@ -206,7 +206,7 @@ Apache Airflow runs in the `backing-services` namespace (`applications/backing-s
 - **Executor:** `LocalExecutor`. The scheduler runs tasks itself, so there are no Celery workers, Redis, Flower, statsd or pgbouncer. Move to `KubernetesExecutor` if tasks outgrow the scheduler pod.
 - **Metadata DB:** the in-cluster Postgres (`postgresql.backing-services.svc.cluster.local`, same namespace), database and user `airflow`. The chart's bundled Postgres is disabled.
 - **DAGs:** git-sync from [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) (branch `main`, `dags/` subfolder; `PYTHONPATH=/opt/airflow/dags/repo` so the repo's `common/` and `pipelines/` import). Adding a pipeline is a commit to that repo; no cluster change.
-- **ETL connections:** the `airflow-connections` secret becomes env vars `AIRFLOW_CONN_WAREHOUSE_DB` (Postgres `warehouse` database, role `etl`), `AIRFLOW_CONN_YNAB_API` and `AIRFLOW_VAR_YNAB_BUDGET_ID`. Pipelines never touch the `airflow` metadata DB.
+- **ETL pipelines:** DAGs are thin `KubernetesPodOperator` tasks that run each pipeline's own image (`registry.lan.<domain>/etl-<name>`, built by that pipeline's repo CI) in the `jobs` namespace (see below). Airflow itself holds no pipeline credentials.
 - **Logs:** 5Gi static `hostPath` PV (`airflow-manual`, `/opt/airflow/logs` on `k8s-node-2`). All Airflow pods are pinned to `k8s-node-2` because the volume is node-local.
 - **UI/API:** ingress-nginx host from `AIRFLOW_URL`, routed by the internal edge (TLS terminates at the edge). Login is the Airflow 3 `SimpleAuthManager` user `admin`.
 - **Namespace:** shared `backing-services` (see below).
@@ -221,9 +221,6 @@ Infisical keys (`InfisicalStaticSecret` `airflow`, project `hummingbirdlabs-dev-
 | `/credentials`   | `AIRFLOW_API_SECRET_KEY`, `AIRFLOW_JWT_SECRET`        | Random strings (`openssl rand -hex 32`)                        |
 | `/credentials`   | `AIRFLOW_ADMIN_PASSWORD`                              | Password for the `admin` UI user                               |
 | `/credentials`   | `AIRFLOW_DAGS_REPO_URL`                               | HTTPS clone URL of the (public) DAGs repo                              |
-| `/credentials`   | `WAREHOUSE_DB_PASSWORD`                               | Password of the `etl` Postgres user (URL-safe characters)      |
-| `/credentials`   | `YNAB_API_TOKEN`                                      | YNAB personal access token                                     |
-| `/credentials`   | `YNAB_BUDGET_ID`                                      | YNAB budget UUID, or `last-used`                               |
 
 One-time manual steps before the first reconcile:
 
@@ -242,6 +239,30 @@ sudo mkdir -p /opt/airflow/logs && sudo chown 50000:0 /opt/airflow/logs
 ```
 
 Also add the Airflow hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [`edge`](https://github.com/hummingbird-labs-dev/edge) repo) and point LAN DNS at the internal edge.
+
+## 🧰 Jobs (ETL pipeline pods)
+
+The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) runs run-to-completion pipeline pods launched by Airflow's `KubernetesPodOperator` from the [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) repo. Each pipeline lives in its own repo (`etl-<name>`) and image.
+
+- **Isolation:** `restricted` Pod Security, default-deny ingress, and `jobs` is in `postgres-allow-app-namespaces` so pods can reach Postgres (5432). Egress is unrestricted, like the rest of the cluster.
+- **RBAC:** `airflow-pod-runner` Role lets the Airflow `scheduler` and `triggerer` service accounts manage pods and read pod logs in `jobs` only.
+- **Secrets:** one `InfisicalStaticSecret` per pipeline in `applications/jobs/infisical.yaml`, producing Secret `etl-<name>` that the pod loads via `envFrom`. For `etl-ynab`:
+
+| Path           | Key                     | Value                                                    |
+| -------------- | ----------------------- | -------------------------------------------------------- |
+| `/credentials` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
+| `/credentials` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
+| `/credentials` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
+
+- **Images:** pulled from the in-cluster container registry through its edge hostname (TLS at the edge, no auth), exactly like the `site` image, so no node or `imagePullSecrets` configuration is needed.
+- **Warehouse DB (one-time):** create the `etl` role and `warehouse` database with `airflow-dags/sql/bootstrap_warehouse.sql`:
+
+```bash
+kubectl exec -i -n backing-services postgresql-0 -- sh -c \
+  'psql -U "$POSTGRES_USER" -v etl_password="'"'"'<WAREHOUSE_DB_PASSWORD>'"'"'" -f -' < bootstrap_warehouse.sql
+```
+
+Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/infisical.yaml`, a DAG in `airflow-dags` (see its README).
 
 ## 🗄️ Backing services
 

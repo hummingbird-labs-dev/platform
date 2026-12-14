@@ -18,6 +18,7 @@ spec:
                 operator: In
                 values:
                   - applications
+                  - jobs
       ports:
         - protocol: TCP
           port: 5432

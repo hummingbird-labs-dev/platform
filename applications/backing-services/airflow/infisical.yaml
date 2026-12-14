@@ -45,13 +45,3 @@ spec:
           api-secret-key: '{{ .AIRFLOW_API_SECRET_KEY.Value }}'
           jwt-secret: '{{ .AIRFLOW_JWT_SECRET.Value }}'
           passwords.json: '{"admin": "{{ .AIRFLOW_ADMIN_PASSWORD.Value }}"}'
-    - name: airflow-connections
-      namespace: backing-services
-      kind: Secret
-      creationPolicy: Owner
-      template:
-        engineVersion: v1
-        data:
-          AIRFLOW_CONN_WAREHOUSE_DB: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.backing-services.svc.cluster.local:5432/warehouse'
-          AIRFLOW_CONN_YNAB_API: '{"conn_type": "http", "host": "https://api.ynab.com", "password": "{{ .YNAB_API_TOKEN.Value }}"}'
-          AIRFLOW_VAR_YNAB_BUDGET_ID: '{{ .YNAB_BUDGET_ID.Value }}'
