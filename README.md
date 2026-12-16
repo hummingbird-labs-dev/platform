@@ -2,7 +2,7 @@
 
 > The declarative source of truth for the Hummingbird Labs Kubernetes platform.
 
-This repository defines the desired state for cluster services and application delivery: GitOps configuration, shared platform capabilities, and workload deployments. All changes are version-controlled so they can be reviewed, validated, reconciled, and reverted.
+This repository defines the desired state for cluster- and platform-level systems only, reconciled by Flux (CD). **Applications are never deployed from this repository:** every application is deployed by push (GitHub Actions on the ARC runner, installing a registry Helm chart such as `oci://registry.lan.hummingbirdlabs.dev/charts/nextjs`) from its own repo. All changes are version-controlled so they can be reviewed, validated, reconciled, and reverted.
 
 ## 🎯 Purpose
 
@@ -14,7 +14,7 @@ The platform provides a repeatable path for delivering services to Kubernetes wi
 - ✅ GitOps application definitions and reconciliation boundaries
 - ✅ Shared platform services (ingress, certificates, identity, secrets)
 - ✅ Reusable deployment building blocks (Helm charts, Kustomize bases, policies)
-- ✅ Application workload declarations and delivery configuration
+- ✅ Charts published to the registry for push-deployed applications (no application manifests live here)
 
 ## 🗂️ Repository Boundaries
 
@@ -102,8 +102,8 @@ platform/
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
 ├── platform-services/       Shared services layer: postgres, airflow, registry, monitoring
-├── applications/            Workloads: uptime-kuma, jobs
-├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)
+├── applications/            Transitional: jobs secret wiring only (to be removed)
+├── charts/                  Shared Helm charts (nextjs, registry)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
 ```
@@ -271,7 +271,7 @@ Flux order: `platform-baselines` → `platform-services` (own Kustomization, pat
 
 ### Infisical layout
 
-One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `uptime-kuma`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
+One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
 
 ### Renaming/moving the Postgres namespace (`backing-services` → `platform-services`)
 
@@ -376,7 +376,7 @@ For each application that needs secrets from Infisical:
    URL bar while inside the project, e.g. `hummingbirdlabs-dev-a1b2`).
 2. **In this repo**: add a single `infisical.yaml` file under the app's
    directory containing only an `InfisicalStaticSecret` (see
-   `applications/uptime-kuma/infisical.yaml` as the canonical example). Set:
+   `applications/jobs/infisical.yaml` as the example). Set:
    - `spec.sources[0].projectSlug` to the Project Slug from step 1.
    - `spec.sources[0].secretPath` to `/` or `/<folder>` matching where
      the secrets live in Infisical.

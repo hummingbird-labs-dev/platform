@@ -21,7 +21,7 @@ jobs:
           done
       - name: Lint and render charts
         run: |
-          for chart in nextjs registry uptime-kuma; do
+          for chart in nextjs registry; do
             values=()
             if [ -f "charts/$chart/ci/values.yaml" ]; then values=(--values "charts/$chart/ci/values.yaml"); fi
             helm lint "charts/$chart" "${values[@]}"
