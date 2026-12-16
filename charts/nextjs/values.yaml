@@ -28,8 +28,11 @@ ingress:
   enabled: true
   className: nginx
   annotations: {}
-  # Required. Supply from the Infisical-synced secret at deploy time (--set ingress.host=...).
+  # Explicit host, or leave empty and set hostFromSecretKey to read it from the Infisical-synced
+  # Secret (infisical.secretName). The Ingress is skipped until a host resolves, so the first
+  # install creates the Secret and the next deploy creates the Ingress.
   host: ""
+  hostFromSecretKey: ""
   path: /
   pathType: Prefix
   tls: []
@@ -41,3 +44,28 @@ resources:
   limits:
     cpu: 100m
     memory: 64Mi
+
+# The chart creates the namespace (install with --create-namespace --take-ownership).
+namespace:
+  create: true
+  podSecurity: restricted
+  labels: {}
+
+# Default-deny ingress except from the ingress controller namespace.
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+
+# Syncs keys from Infisical into a Secret named <fullname>-secret (or secretName).
+infisical:
+  enabled: false
+  projectSlug: hummingbirdlabs-dev-m77-b
+  environmentSlug: prod
+  authRef:
+    name: applications
+    namespace: applications
+  refreshInterval: 60s
+  secretPath: ""
+  secretName: ""
+  # [{name: SITE_HOSTNAME, hostname: true}] - hostname: true strips scheme and trailing slash.
+  keys: []

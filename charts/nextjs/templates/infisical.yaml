@@ -1,0 +1,33 @@
+{{- if .Values.infisical.enabled }}
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: {{ include "nextjs.fullname" . }}
+  labels:
+    {{- include "nextjs.labels" . | nindent 4 }}
+spec:
+  infisicalAuthRef:
+    name: {{ .Values.infisical.authRef.name }}
+    namespace: {{ .Values.infisical.authRef.namespace }}
+  syncOptions:
+    refreshInterval: {{ .Values.infisical.refreshInterval }}
+  sources:
+    - projectSlug: {{ .Values.infisical.projectSlug }}
+      environmentSlug: {{ .Values.infisical.environmentSlug }}
+      secretPath: {{ required "infisical.secretPath is required" .Values.infisical.secretPath }}
+  targets:
+    - name: {{ include "nextjs.secretName" . }}
+      namespace: {{ .Release.Namespace }}
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          {{- range required "infisical.keys needs at least one key" .Values.infisical.keys }}
+          {{- if .hostname }}
+          {{ .name }}: {{ printf `'{{ .%s.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'` .name }}
+          {{- else }}
+          {{ .name }}: {{ printf `'{{ .%s.Value }}'` .name }}
+          {{- end }}
+          {{- end }}
+{{- end }}

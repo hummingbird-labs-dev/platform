@@ -1,4 +1,5 @@
-{{- if .Values.ingress.enabled }}
+{{- $host := include "nextjs.ingressHost" . }}
+{{- if and .Values.ingress.enabled $host }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -18,7 +19,7 @@ spec:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   rules:
-    - host: {{ required "ingress.host is required" .Values.ingress.host | quote }}
+    - host: {{ $host | quote }}
       http:
         paths:
           - path: {{ .Values.ingress.path }}

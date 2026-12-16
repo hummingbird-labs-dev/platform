@@ -1,0 +1,34 @@
+# Lets push-deploy pipelines on arc-runner-set run `helm upgrade --install --create-namespace --take-ownership`
+# for charts in the registry (e.g. nextjs). Cluster-wide by necessity: the chart creates its own namespace.
+# No wildcards, no roles/rolebindings/clusterroles. See docs/deploy-an-app.md for the trade-offs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: app-deployer
+rules:
+  # patch is needed so Helm can adopt the namespace it just created and apply the chart's labels.
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "serviceaccounts", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Helm stores release state in Secrets; the chart also reads the synced app Secret via lookup.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["secrets.infisical.com"]
+    resources: ["infisicalstaticsecrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]

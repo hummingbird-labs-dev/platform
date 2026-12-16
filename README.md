@@ -100,7 +100,7 @@ platform/
 ├── platform/
 │   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
 │   ├── namespaces/          Namespaces & default-deny policies
-│   └── deploy-targets/      Namespaces & RBAC for push-deployed apps
+│   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
 ├── platform-services/       Shared services layer: postgres, airflow, registry, monitoring
 ├── applications/            Workloads: uptime-kuma, jobs
 ├── charts/                  Shared Helm charts (nextjs, registry, uptime-kuma)

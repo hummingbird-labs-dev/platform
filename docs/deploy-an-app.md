@@ -7,32 +7,27 @@ push to main -> arc-runner-set builds image -> registry.lan.hummingbirdlabs.dev/
              -> same job runs `helm upgrade --install --atomic` (in-cluster service account)
 ```
 
-The registry and Kubernetes API are only reachable on the LAN, so the job must run on the in-cluster `arc-runner-set` runners. The runner pod's service account (`arc-system/arc-runner-set-gha-rs-no-permission`) is bound to a namespace-scoped Role per app, so it can deploy only where a Role grants it.
+The registry and Kubernetes API are only reachable on the LAN, so the job must run on the in-cluster `arc-runner-set` runners. The runner pod's service account (`arc-system/arc-runner-set-gha-rs-no-permission`) is bound to one generic ClusterRole (`app-deployer`, `platform/platform/runner-rbac/`). Nothing per app lives in this repo.
 
-## 1. Platform prerequisites (one-time per app, Flux-managed)
+## 1. Platform prerequisites
 
-Copy `platform/platform/deploy-targets/site/` to `deploy-targets/<name>/`, replace the name, and list it in `deploy-targets/kustomization.yaml`:
+None per app. The shared chart creates everything the app needs in one `helm upgrade --install --create-namespace --take-ownership` (Helm >= 3.17): the Namespace (restricted Pod Security), a default-deny-ingress NetworkPolicy (except ingress-nginx), an `InfisicalStaticSecret` and the Deployment/Service/ServiceAccount/Ingress. Set `infisical.secretPath` and `infisical.keys` in the app's values.
 
-- `namespace.yaml`: restricted Pod Security namespace.
-- `network-policy.yaml`: default-deny ingress except ingress-nginx.
-- `deployer-rbac.yaml`: Role for what `helm upgrade --install` needs (deployments, services, ingresses, serviceaccounts, configmaps, pods, and secrets for Helm release state) and a RoleBinding to the runner service account. Namespace-scoped; widen only if the chart needs more kinds.
-- `infisical.yaml`: syncs `<NAME>_HOSTNAME` from Infisical `/applications/<name>` into `<name>-secret`.
-
-Add `<NAME>_HOSTNAME` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. Validate with `kubectl kustomize platform`, then merge to `main`.
+Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. The Ingress host is read from the synced Secret (`ingress.hostFromSecretKey`), so the first deploy creates the Secret and the next run creates the Ingress.
 
 ## 2. App repo
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
-- `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); the workflow supplies `image.tag` and `ingress.host`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
-- `.github/workflows/build.yml` (copy from `site`, change `IMAGE` and `NAMESPACE`): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>` and `ingress.host` read from `<name>-secret`.
+- `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.hostFromSecretKey`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
+- `.github/workflows/build.yml` (copy from `site`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --create-namespace --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
 
 ## Hostnames and exposure
 
-Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through UniFi DNS and the internal edge Caddy. The external Caddyfile routes the root host (`CADDY_ROOT_HOST`) to the cluster ingress, so exposing an app publicly only needs its `<NAME>_URL` to be that root domain (plus DNS/Cloudflare).
+Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through UniFi DNS and the internal edge Caddy. The external Caddyfile routes the root host (`CADDY_ROOT_HOST`) to the cluster ingress, so exposing an app publicly only needs its `<NAME>_HOSTNAME` to be that root domain (plus DNS/Cloudflare).
 
 ## Trade-offs
 
-- Any workflow on `arc-runner-set` can use the runner service account, so bindings are limited to the app namespaces listed above.
+- **The runner ClusterRole is powerful.** Because the chart creates its own namespace, the runner needs cluster-wide `namespaces` create/get/list/patch plus create/update on deployments, secrets, services, ingresses, networkpolicies and InfisicalStaticSecrets in any namespace. It cannot touch roles, rolebindings or clusterroles, and has no wildcards, but a malicious workflow on `arc-runner-set` could read or overwrite Secrets cluster-wide, relabel any namespace (including removing Pod Security labels) and then deploy a privileged workload there, which is equivalent to cluster admin. Only run trusted repos on `arc-runner-set`. Hardening options: restrict the runner group to selected repos, add a ValidatingAdmissionPolicy limiting namespace names/labels, or go back to a per-app Role.
 - Deploys are push-based: git does not hold the live image tag, and manual changes are not reverted. `--atomic` rolls a failed upgrade back automatically. Roll back by re-running an earlier workflow or applying an older `sha-` tag.
 
 ## Chart versioning and publishing

@@ -1,0 +1,18 @@
+{{- if .Values.namespace.create }}
+# Adopted at install time: `helm upgrade --install --create-namespace --take-ownership` creates the
+# namespace first and Helm then takes it over so the labels below are applied.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/resource-policy: keep
+  labels:
+    app.kubernetes.io/part-of: hummingbird-platform
+    pod-security.kubernetes.io/enforce: {{ .Values.namespace.podSecurity | quote }}
+    pod-security.kubernetes.io/audit: {{ .Values.namespace.podSecurity | quote }}
+    pod-security.kubernetes.io/warn: {{ .Values.namespace.podSecurity | quote }}
+    {{- with .Values.namespace.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
