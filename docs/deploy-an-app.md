@@ -11,7 +11,7 @@ The registry and Kubernetes API are only reachable on the LAN, so the job must r
 
 ## 1. Platform prerequisites
 
-None per app. The shared chart creates everything the app needs in one `helm upgrade --install --create-namespace --take-ownership` (Helm >= 3.17): the Namespace (restricted Pod Security), a default-deny-ingress NetworkPolicy (except ingress-nginx), an `InfisicalStaticSecret` and the Deployment/Service/ServiceAccount/Ingress. Set `infisical.secretPath` and `infisical.keys` in the app's values.
+None per app. The shared chart creates everything the app needs in one `helm upgrade --install --take-ownership` (Helm >= 3.17) run after `kubectl create namespace <name>` (Helm cannot install a chart-owned Namespace with `--create-namespace`: it fails with "namespaces already exists"; without a pre-existing namespace it fails with "not found". The pre-created namespace is adopted and labelled by the chart): the Namespace (restricted Pod Security), a default-deny-ingress NetworkPolicy (except ingress-nginx), an `InfisicalStaticSecret` and the Deployment/Service/ServiceAccount/Ingress. Set `infisical.secretPath` and `infisical.keys` in the app's values.
 
 Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. The Ingress host is read from the synced Secret (`ingress.hostFromSecretKey`), so the first deploy creates the Secret and the next run creates the Ingress.
 
@@ -19,7 +19,7 @@ Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project 
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
 - `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.hostFromSecretKey`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
-- `.github/workflows/build.yml` (copy from `site`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --create-namespace --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
+- `.github/workflows/build.yml` (copy from `site`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
 
 ## Hostnames and exposure
 
@@ -38,3 +38,7 @@ Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through
 - Apps pin `CHART_VERSION` in their workflow. To adopt a new chart version, publish it first, then change the pin in the app repo.
 - Manual publish from a LAN machine: `helm package charts/<chart> && helm push <chart>-<version>.tgz oci://registry.lan.hummingbirdlabs.dev/charts`.
 - The registry sets `REGISTRY_HTTP_HOST` to its https host so upload redirects stay on TLS behind the internal-edge proxy; without it Helm pushes fail.
+
+## Moving an app from Flux to a push-deploy chart
+
+Removing an app's manifests from git while Flux (`prune: true`) owns them deletes them. Removing `kustomize.toolkit.fluxcd.io/*` labels or adding `prune: disabled` was NOT enough in practice (the site namespace was pruned when the Kustomization resumed and reconciled the old revision first). Instead: push the removal while the Kustomization is suspended, edit the Kustomization inventory (`kubectl -n flux-system edit kustomization ...` / delete the objects' entries from `.status.inventory`) or keep the objects in git until the Helm release has adopted them, and accept a brief redeploy if unsure.

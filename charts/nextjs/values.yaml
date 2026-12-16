@@ -45,7 +45,7 @@ resources:
     cpu: 100m
     memory: 64Mi
 
-# The chart creates the namespace (install with --create-namespace --take-ownership).
+# The chart creates the namespace (pre-create the namespace, then install with --take-ownership).
 namespace:
   create: true
   podSecurity: restricted

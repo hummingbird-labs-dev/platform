@@ -1,6 +1,6 @@
 {{- if .Values.namespace.create }}
-# Adopted at install time: `helm upgrade --install --create-namespace --take-ownership` creates the
-# namespace first and Helm then takes it over so the labels below are applied.
+# Adopted at install time: the namespace must already exist (`kubectl create namespace`); `helm upgrade --install
+# --take-ownership` then takes it over so the labels below are applied.
 apiVersion: v1
 kind: Namespace
 metadata:
