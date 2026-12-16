@@ -246,7 +246,7 @@ Also add the Airflow hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [
 The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) runs run-to-completion pipeline pods launched by Airflow's `KubernetesPodOperator` from the [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) repo. Each pipeline lives in its own repo (`etl-<name>`) and image.
 
 - **Isolation:** `restricted` Pod Security, default-deny ingress, and `jobs` is in `postgres-allow-app-namespaces` so pods can reach Postgres (5432). Egress is unrestricted, like the rest of the cluster.
-- **RBAC:** `airflow-pod-runner` Role lets the Airflow `scheduler` and `triggerer` service accounts manage pods and read pod logs in `jobs` only.
+- **RBAC:** `airflow-pod-runner` Role (owned by the `platform-services` layer, `platform-services/airflow/jobs-rbac/`, because it grants Airflow access) lets the Airflow `scheduler` and `triggerer` service accounts manage pods and read pod logs in `jobs` only.
 - **Secrets:** one `InfisicalStaticSecret` per pipeline in `applications/jobs/infisical.yaml`, producing Secret `etl-<name>` that the pod loads via `envFrom`. For `etl-ynab`:
 
 | Path           | Key                     | Value                                                    |

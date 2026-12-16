@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - postgres
   - airflow
+  - airflow/jobs-rbac
   - registry
   - monitoring
