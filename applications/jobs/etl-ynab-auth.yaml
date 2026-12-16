@@ -27,7 +27,7 @@ metadata:
   name: etl-ynab
   namespace: jobs
 data:
-  INFISICAL_IDENTITY_ID: REPLACE_WITH_MACHINE_IDENTITY_ID
+  INFISICAL_IDENTITY_ID: 52e54ae5-7bba-40d6-a7ae-73646ce569f1
   INFISICAL_PROJECT_SLUG: hummingbirdlabs-dev-m77-b
   INFISICAL_ENVIRONMENT: prod
   INFISICAL_YNAB_PATH: /applications/etl-ynab
