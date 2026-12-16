@@ -1,0 +1,35 @@
+# etl-ynab reads its own secrets from Infisical at runtime (Kubernetes Auth, machine identity).
+# The pod authenticates with this ServiceAccount's token; Infisical validates it with the client token
+# as reviewer, so the ServiceAccount needs system:auth-delegator (TokenReview only).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: etl-ynab
+  namespace: jobs
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: jobs-etl-ynab-infisical-auth-delegator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: etl-ynab
+    namespace: jobs
+---
+# Non-secret settings only. INFISICAL_IDENTITY_ID is the machine identity's ID (not a credential).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: etl-ynab
+  namespace: jobs
+data:
+  INFISICAL_IDENTITY_ID: REPLACE_WITH_MACHINE_IDENTITY_ID
+  INFISICAL_PROJECT_SLUG: hummingbirdlabs-dev-m77-b
+  INFISICAL_ENVIRONMENT: prod
+  INFISICAL_YNAB_PATH: /applications/etl-ynab
+  INFISICAL_DB_PATH: /platform-services/postgres
+  WAREHOUSE_DB_HOST: postgresql.platform-services.svc.cluster.local
