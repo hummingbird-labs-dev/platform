@@ -28,3 +28,25 @@ spec:
           WAREHOUSE_DB_URL: 'postgresql://etl:{{ .WAREHOUSE_DB_PASSWORD.Value }}@postgresql.platform-services.svc.cluster.local.:5432/warehouse'
           YNAB_API_TOKEN: '{{ .YNAB_API_TOKEN.Value }}'
           YNAB_BUDGET_ID: '{{ .YNAB_BUDGET_ID.Value }}'
+---
+# Medical report (etl-hsa-reports): all keys from its own folder, passed through unchanged.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: etl-hsa-reports
+  namespace: jobs
+spec:
+  infisicalAuthRef:
+    name: applications
+    namespace: applications
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectSlug: hummingbirdlabs-dev-m77-b
+      environmentSlug: prod
+      secretPath: /applications/etl-hsa-reports
+  targets:
+    - name: etl-hsa-reports
+      namespace: jobs
+      kind: Secret
+      creationPolicy: Owner
