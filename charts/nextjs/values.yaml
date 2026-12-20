@@ -37,6 +37,12 @@ ingress:
   pathType: Prefix
   tls: []
 
+# Extra container env vars (list of {name, value}), e.g. for a Node server.
+env: []
+
+# Expose every key of the Infisical-synced Secret as env vars (needs infisical.enabled).
+envFromSecret: false
+
 resources:
   requests:
     cpu: 10m

@@ -19,6 +19,7 @@ spec:
                 values:
                   - applications
                   - jobs
+                  - hsa-shoebox
       ports:
         - protocol: TCP
           port: 5432

@@ -21,6 +21,10 @@ Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project 
 - `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.hostFromSecretKey`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
 - `.github/workflows/build.yml` (copy from `site`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
 
+## Node servers and databases
+
+The `nextjs` chart (1.2.0+) can also run a Next.js standalone server: set `env` (list of `{name, value}`) and `envFromSecret: true` to expose every key of the Infisical-synced Secret as env vars, plus `probes.path`, `resources` and `replicaCount` as needed. An app that talks to Postgres must have its namespace added to `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); the chart's NetworkPolicy only restricts ingress, so egress is open.
+
 ## Hostnames and exposure
 
 Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through UniFi DNS and the internal edge Caddy. The external Caddyfile routes the root host (`CADDY_ROOT_HOST`) to the cluster ingress, so exposing an app publicly only needs its `<NAME>_HOSTNAME` to be that root domain (plus DNS/Cloudflare).
