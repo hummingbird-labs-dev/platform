@@ -2,5 +2,5 @@ apiVersion: v2
 name: nextjs
 description: Secure defaults for a Next.js static export served by nginx-unprivileged (non-root, port 8080). Deployed by app pipelines with helm, not by Flux; also creates the namespace, network policy and Infisical secret sync.
 type: application
-version: 1.1.1
+version: 1.2.0
 appVersion: "1.0.0"

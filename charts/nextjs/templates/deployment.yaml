@@ -33,6 +33,15 @@ spec:
           ports:
             - containerPort: {{ .Values.service.targetPort }}
               name: http
+          {{- with .Values.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if and .Values.envFromSecret .Values.infisical.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ include "nextjs.secretName" . }}
+          {{- end }}
           readinessProbe:
             httpGet:
               path: {{ .Values.probes.path }}
