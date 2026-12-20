@@ -255,7 +255,7 @@ The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) r
 | `/applications/etl-ynab` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
 | `/applications/etl-ynab` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
 
-- **Images:** pulled from the in-cluster container registry through its edge hostname (TLS at the edge, no auth), exactly like the `site` image, so no node or `imagePullSecrets` configuration is needed.
+- **Images:** pulled from the in-cluster container registry through its edge hostname (TLS at the edge, no auth), exactly like the `application-website` image, so no node or `imagePullSecrets` configuration is needed.
 - **Warehouse DB (one-time):** create the `etl` role and `warehouse` database with `airflow-dags/sql/bootstrap_warehouse.sql`:
 
 ```bash

@@ -11,6 +11,8 @@ The registry and Kubernetes API are only reachable on the LAN, so the job must r
 
 ## 1. Platform prerequisites
 
+Apps deploy into the shared, Flux-owned `applications` namespace (which already has default-deny-ingress allowing ingress-nginx and the shared `InfisicalAuth`): set `namespace.create: false` and `networkPolicy.enabled: false`, install with `--namespace applications` and a unique release name and `fullnameOverride` so resource names do not collide. The namespace notes below only apply to an app that owns its own namespace.
+
 None per app. The shared chart creates everything the app needs in one `helm upgrade --install --take-ownership` (Helm >= 3.17) run after `kubectl create namespace <name>` (Helm cannot install a chart-owned Namespace with `--create-namespace`: it fails with "namespaces already exists"; without a pre-existing namespace it fails with "not found". The pre-created namespace is adopted and labelled by the chart): the Namespace (restricted Pod Security), a default-deny-ingress NetworkPolicy (except ingress-nginx), an `InfisicalStaticSecret` and the Deployment/Service/ServiceAccount/Ingress. Set `infisical.secretPath` and `infisical.keys` in the app's values.
 
 Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. The Ingress host is read from the synced Secret (`ingress.hostFromSecretKey`), so the first deploy creates the Secret and the next run creates the Ingress.
@@ -19,7 +21,7 @@ Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project 
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
 - `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.hostFromSecretKey`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
-- `.github/workflows/build.yml` (copy from `site`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
+- `.github/workflows/build.yml` (copy from `application-website`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
 
 ## Node servers and databases
 
