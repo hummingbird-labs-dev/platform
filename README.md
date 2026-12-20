@@ -167,7 +167,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-A `registry:2` instance runs in its own `registry` namespace (`platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
+A `registry:2` instance runs in the shared `platform-services` namespace (`platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
 
 - **Host:** `REGISTRY_HOSTNAME` from Infisical `/platform-services/registry` (`registry.lan.<domain>`), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
 - **Auth:** none (LAN only), matching the previous LXC registry.
@@ -267,7 +267,7 @@ Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/inf
 
 ## 🗄️ Platform services
 
-Flux order: `platform-baselines` → `platform-services` (own Kustomization, path `./platform-services`) → `applications`. Shared services (postgres, airflow, registry, monitoring; the last two keep their own namespaces) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`) and `airflow/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
+Flux order: `platform-baselines` → `platform-services` (own Kustomization, path `./platform-services`) → `applications`. Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
 ### Infisical layout
 
@@ -303,6 +303,21 @@ kubectl get pv data-postgres-0   # Bound to platform-services/data-postgresql-0
 ```
 
 Clients must use `postgresql.platform-services.svc.cluster.local`. The same `claimRef` clearing applies to the `airflow-logs` PV.
+
+### Moving the registry (`registry` → `platform-services`)
+
+Same pattern: the `registry-data` PV is `Retain` (`/opt/registry/data` on `k8s-node-2`), so the images survive; only the claim is recreated. The old namespace is owned by `platform-baselines` and the HelmRelease by `platform-services`, so suspend both to stop them racing, and expect a few minutes of registry downtime:
+
+```bash
+flux suspend kustomization platform-services platform-baselines
+# push the change, then:
+kubectl -n registry delete helmrelease registry        # uninstalls chart, deletes the PVC; PV stays
+kubectl patch pv registry-data --type merge -p '{"spec":{"claimRef":null}}'
+flux resume kustomization platform-services && flux reconcile kustomization platform-services --with-source
+kubectl -n platform-services get pods,pvc              # pvc Bound to registry-data
+curl -s https://registry.lan.<domain>/v2/_catalog      # same images as before
+flux resume kustomization platform-baselines           # removes the empty `registry` namespace
+```
 
 ## 🚀 Deploying Apps
 
