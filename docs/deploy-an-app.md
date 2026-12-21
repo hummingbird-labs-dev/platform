@@ -7,7 +7,7 @@ push to main -> arc-runner-set builds image -> registry.lan.hummingbirdlabs.dev/
              -> same job runs `helm upgrade --install --atomic` (in-cluster service account)
 ```
 
-The registry and Kubernetes API are only reachable on the LAN, so the job must run on the in-cluster `arc-runner-set` runners. The runner pod's service account (`arc-system/arc-runner-set-gha-rs-no-permission`) is bound to one generic ClusterRole (`app-deployer`, `platform/platform/runner-rbac/`). Nothing per app lives in this repo.
+The registry and Kubernetes API are only reachable on the LAN, so the job must run on the in-cluster `arc-runner-set` runners. The runner pod's service account (`arc-system/arc-runner-set-gha-rs-no-permission`) is bound to namespaced Roles only (`platform/platform/runner-rbac/`): `app-deployer` in `applications`, `secret-sync-deployer` in `jobs`, and a read of the `cluster-vars` ConfigMap in `flux-system`. Nothing per app lives in this repo.
 
 ## 1. Platform prerequisites
 
@@ -33,7 +33,7 @@ Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through
 
 ## Trade-offs
 
-- **The runner ClusterRole is powerful.** Because the chart creates its own namespace, the runner needs cluster-wide `namespaces` create/get/list/patch plus create/update on deployments, secrets, services, ingresses, networkpolicies and InfisicalStaticSecrets in any namespace. It cannot touch roles, rolebindings or clusterroles, and has no wildcards, but a malicious workflow on `arc-runner-set` could read or overwrite Secrets cluster-wide, relabel any namespace (including removing Pod Security labels) and then deploy a privileged workload there, which is equivalent to cluster admin. Only run trusted repos on `arc-runner-set`. Hardening options: restrict the runner group to selected repos, add a ValidatingAdmissionPolicy limiting namespace names/labels, or go back to a per-app Role.
+- **The runner is confined to namespaces.** Its Roles cover only `applications` and `jobs` (plus one named ConfigMap), so it cannot read Secrets elsewhere (Flux, Infisical, ARC), patch namespaces or deploy outside those two. Within `applications` it can still read and overwrite every app's Secrets, so only run trusted repos on `arc-runner-set`. Apps must set `namespace.create: false` because the runner can no longer patch namespaces.
 - Deploys are push-based: git does not hold the live image tag, and manual changes are not reverted. `--atomic` rolls a failed upgrade back automatically. Roll back by re-running an earlier workflow or applying an older `sha-` tag.
 
 ## Chart versioning and publishing

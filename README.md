@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx
 │   ├── jobs/                warehouse-auth: shared Infisical login (ServiceAccount, auth-delegator, ConfigMap) for job pods
 │   ├── namespaces/          Namespaces & default-deny policies
-│   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
+│   └── runner-rbac/         namespaced Roles for push-deploy pipelines (ARC runner)
 ├── platform-services/       Shared services layer: infisical (+ secrets-operator), postgres, airflow, registry, monitoring
 ├── charts/                  Shared Helm charts (nextjs, registry)
 ├── docs/                    Contributor guides
