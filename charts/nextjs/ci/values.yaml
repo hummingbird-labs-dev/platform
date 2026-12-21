@@ -1,2 +1,3 @@
 ingress:
-  host: lint.example.test
+  subdomain: lint
+  domain: example.test

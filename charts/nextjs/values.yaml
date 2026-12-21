@@ -32,6 +32,13 @@ ingress:
   # Secret (infisical.secretName). The Ingress is skipped until a host resolves, so the first
   # install creates the Secret and the next deploy creates the Ingress.
   host: ""
+  # Preferred: just the subdomain (e.g. "hsa"). The host is <subdomain>.<domain>, where the domain
+  # is ingress.domain or, by default, DOMAIN from the cluster-vars ConfigMap (defined once in platform).
+  subdomain: ""
+  domain: ""
+  domainConfigMap:
+    name: cluster-vars
+    namespace: flux-system
   hostFromSecretKey: ""
   path: /
   pathType: Prefix
