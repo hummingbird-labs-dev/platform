@@ -4,6 +4,10 @@ kind: InfisicalStaticSecret
 metadata:
   name: etl-ynab
   namespace: jobs
+  labels:
+    # Handing over to the pipeline's own repo (CI applies it): Flux must neither prune nor revert it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/reconcile: disabled
 spec:
   infisicalAuthRef:
     name: applications
@@ -35,6 +39,10 @@ kind: InfisicalStaticSecret
 metadata:
   name: etl-hsa-reports
   namespace: jobs
+  labels:
+    # Handing over to the pipeline's own repo (CI applies it): Flux must neither prune nor revert it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/reconcile: disabled
 spec:
   infisicalAuthRef:
     name: applications

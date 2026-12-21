@@ -4,5 +4,6 @@ resources:
   - postgres
   - airflow
   - airflow/jobs-rbac
+  - jobs
   - registry
   - monitoring
