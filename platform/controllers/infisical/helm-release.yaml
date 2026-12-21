@@ -5,6 +5,9 @@ metadata:
   namespace: infisical
 spec:
   interval: 10m
+  # Each upgrade rolls the pods (the chart stamps a new annotation and migration job) and the
+  # app needs ~6-7 minutes to become Ready, longer than Helm's default 5m wait.
+  timeout: 15m
   releaseName: infisical
   targetNamespace: infisical
   chart:
