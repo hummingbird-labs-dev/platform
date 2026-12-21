@@ -1,0 +1,27 @@
+# platform-services is default-deny. The operator runs in this namespace (same-namespace traffic is
+# allowed) and ingress-nginx is allowed namespace-wide; these are the other API clients.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: infisical-allow-api-clients
+  namespace: platform-services
+spec:
+  podSelector:
+    matchLabels:
+      app: infisical-standalone
+      component: infisical
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - arc-runners   # edge deploy pipeline (INFISICAL_URL)
+                  - jobs          # etl-ynab runtime lookup
+                  - applications  # push-deployed apps that read Infisical directly
+      ports:
+        - protocol: TCP
+          port: 8080

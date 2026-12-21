@@ -2,14 +2,14 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: infisical
-  namespace: infisical
+  namespace: platform-services
 spec:
   interval: 10m
   # Each upgrade rolls the pods (the chart stamps a new annotation and migration job) and the
   # app needs ~6-7 minutes to become Ready, longer than Helm's default 5m wait.
   timeout: 15m
   releaseName: infisical
-  targetNamespace: infisical
+  targetNamespace: platform-services
   chart:
     spec:
       chart: infisical-standalone
@@ -18,6 +18,27 @@ spec:
         kind: HelmRepository
         name: infisical
         namespace: flux-system
+  # The chart hardcodes `redis-master` as the Redis host in REDIS_URL and ignores fullnameOverride.
+  # Point it at the renamed Service. The password is the chart default (unchanged from the current data).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: infisical-infisical-standalone-infisical
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: infisical-infisical-standalone-infisical
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: infisical-standalone-infisical
+                        env:
+                          - name: REDIS_URL
+                            value: redis://default:mysecretpassword@infisical-redis-master:6379
   values:
     infisical:
       replicaCount: 2
@@ -34,6 +55,8 @@ spec:
 
     postgresql:
       enabled: true
+      # The shared Postgres in this namespace owns the name `postgresql`; keep Infisical's own DB apart
+      fullnameOverride: infisical-postgres
       image:
         registry: mirror.gcr.io
         repository: bitnamilegacy/postgresql
@@ -47,6 +70,7 @@ spec:
 
     redis:
       enabled: true
+      fullnameOverride: infisical-redis
       image:
         registry: mirror.gcr.io
         repository: bitnamilegacy/redis
