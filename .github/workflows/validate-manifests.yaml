@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Kustomize configuration
         run: |
-          for dir in gitops platform platform/namespaces platform/controllers platform-services platform-services/infisical applications; do
+          for dir in gitops platform platform/namespaces platform/controllers platform-services platform-services/infisical platform-services/infisical/bootstrap applications; do
             kubectl kustomize "$dir" > /dev/null
           done
       - name: Lint and render charts

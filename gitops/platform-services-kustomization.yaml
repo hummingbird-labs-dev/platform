@@ -7,6 +7,7 @@ spec:
   dependsOn:
     - name: platform-baselines
     - name: infisical
+    - name: infisical-bootstrap
   interval: 10m
   path: ./platform-services
   prune: true
