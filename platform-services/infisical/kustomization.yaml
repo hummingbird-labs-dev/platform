@@ -11,4 +11,5 @@ resources:
   - helm-release.yaml
   - network-policy.yaml
   - secrets-operator
-  - bootstrap
+  # bootstrap/ (InfisicalConnection/Auth CRs) is its own Flux Kustomization: its CRDs come from the
+  # secrets-operator HelmRelease above, so it cannot be applied in the same pass

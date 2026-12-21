@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - platform-kustomization.yaml
   - infisical-kustomization.yaml
+  - infisical-bootstrap-kustomization.yaml
   - platform-services-kustomization.yaml
   - applications-kustomization.yaml

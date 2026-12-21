@@ -1,0 +1,18 @@
+# The operator's connection to Infisical (InfisicalConnection/InfisicalAuth) and its ServiceAccount,
+# RBAC and identity in `applications`. Separate from `infisical` because these CRs need the CRDs that
+# the secrets-operator HelmRelease installs, so they can only be applied once `infisical` is Ready.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infisical-bootstrap
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infisical
+  interval: 10m
+  path: ./platform-services/infisical/bootstrap
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
