@@ -1,8 +1,7 @@
+# The kube-prometheus-stack release (and its HelmRepository and Infisical sync) is removed for now; see git
+# history to bring it back. Only the volumes stay, so the Prometheus/Grafana data on k8s-node-3 is kept.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 resources:
-  - repository.yaml
   - persistent-volumes.yaml
-  - helm-release.yaml
-  - infisical.yaml

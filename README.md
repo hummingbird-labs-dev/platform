@@ -182,6 +182,8 @@ docker push registry.lan.<domain>/<app>:<tag>
 
 ## 📊 Monitoring
 
+> **Currently removed.** The `monitoring` HelmRelease, its HelmRepository and its Infisical sync were deleted from git (it was unused and its node-exporter DaemonSet kept failing); only the PVs in `platform-services/monitoring/persistent-volumes.yaml` remain so the data is kept. Restore from git history to re-enable.
+
 `kube-prometheus-stack` runs in the `monitoring` namespace (`platform-services/monitoring/`) as a Flux `HelmRelease`, replacing the former `monitoring1` LXC.
 
 - **Prometheus:** 15-day retention (also capped at 17GB), 20Gi static `hostPath` PV (`prometheus-manual`, `/opt/monitoring/prometheus` on `k8s-node-3`). The Prometheus operator needs the `prometheus-manual` StorageClass object, so it is declared next to the PV; a root init container fixes data directory ownership.
