@@ -98,10 +98,10 @@ platform/
 ├── bootstrap/flux-system/   Flux bootstrap & controllers
 ├── gitops/                  Flux Kustomizations (reconciliation order)
 ├── platform/
-│   ├── controllers/         arc, metallb, ingress-nginx, infisical, secrets-operator
+│   ├── controllers/         arc, metallb, ingress-nginx (+ a temporary `infisical` compatibility shim)
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
-├── platform-services/       Shared services layer: postgres, airflow, registry, monitoring
+├── platform-services/       Shared services layer: infisical (+ secrets-operator), postgres, airflow, registry, monitoring
 ├── applications/            Transitional: jobs secret wiring only (to be removed)
 ├── charts/                  Shared Helm charts (nextjs, registry)
 ├── docs/                    Contributor guides
@@ -265,7 +265,7 @@ Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/inf
 
 ## 🗄️ Platform services
 
-Flux order: `platform-baselines` → `platform-services` (own Kustomization, path `./platform-services`) → `applications`. Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
+Flux order: `platform-baselines` → `infisical` (Infisical and its Secrets Operator, path `./platform-services/infisical`, applied by its own Kustomization so it is Ready first) → `platform-services` (own Kustomization, path `./platform-services`) → `applications`. Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
 ### Infisical layout
 
@@ -334,7 +334,7 @@ Push-deployed apps (build → registry → helm from the ARC runner) are describ
 Workloads in the `applications` namespace consume secrets via native
 Kubernetes `Secret` objects that are continuously reconciled from the
 self-hosted Infisical instance by the
-[Infisical Secrets Operator](platform/controllers/secrets-operator).
+[Infisical Secrets Operator](platform-services/infisical/secrets-operator).
 Authentication uses
 [Kubernetes Auth](https://infisical.com/docs/documentation/platform/identities/kubernetes-auth):
 Infisical validates a short-lived ServiceAccount token via the cluster's
@@ -342,7 +342,7 @@ Infisical validates a short-lived ServiceAccount token via the cluster's
 
 #### Shared platform bootstrap
 
-Once, at the platform level (`platform/controllers/infisical-bootstrap/`), the
+Once, at the platform level (`platform-services/infisical/bootstrap/`), the
 repository defines:
 
 - `ServiceAccount infisical-secrets` in `applications` — shared by every
@@ -360,7 +360,7 @@ One placeholder must be filled in after the Infisical UI setup:
 
 | Placeholder | File | Where to get it |
 | --- | --- | --- |
-| `REPLACE_WITH_MACHINE_IDENTITY_ID` | `platform/controllers/infisical-bootstrap/identity-secret.yaml` | Infisical UI → Access → Identities → `applications-k8s` → Identity ID |
+| `REPLACE_WITH_MACHINE_IDENTITY_ID` | `platform-services/infisical/bootstrap/identity-secret.yaml` | Infisical UI → Access → Identities → `applications-k8s` → Identity ID |
 
 #### One-time Infisical UI setup
 
@@ -374,7 +374,7 @@ One placeholder must be filled in after the Infisical UI setup:
      - Allowed namespaces: `applications`
      - Verify TLS Certificate: off (PoC; can be tightened later)
 2. Copy the Identity ID into
-   `platform/controllers/infisical-bootstrap/identity-secret.yaml` and commit.
+   `platform-services/infisical/bootstrap/identity-secret.yaml` and commit.
 
 #### Onboarding a new app
 
@@ -429,25 +429,25 @@ already references.
 
 ### Infisical bootstrap secrets
 
-The self-hosted Infisical instance in `platform/controllers/infisical` requires a
-Kubernetes Secret named `infisical-secrets` in the `infisical` namespace. It holds
+The self-hosted Infisical instance in `platform-services/infisical` requires a
+Kubernetes Secret named `infisical-secrets` in the `platform-services` namespace. It holds
 `AUTH_SECRET`, `ENCRYPTION_KEY`, `SITE_URL`, and `ALLOW_INTERNAL_IP_CONNECTIONS`.
-Keep values in `platform/controllers/infisical/.env` (gitignored) using
-[`.env.example`](platform/controllers/infisical/.env.example) as a template:
+Keep values in `platform-services/infisical/.env` (gitignored) using
+[`.env.example`](platform-services/infisical/.env.example) as a template:
 
 ```sh
 openssl rand -base64 32           # → AUTH_SECRET
 openssl rand -hex 16              # → ENCRYPTION_KEY
 ```
 
-Create the Secret **before** Flux reconciles the HelmRelease (otherwise the
-Infisical pods will crash-loop waiting for it):
+Create the Secret after `platform-baselines` has created the namespace and before the
+`infisical` Kustomization's HelmRelease starts (otherwise the Infisical pods crash-loop
+until it exists):
 
 ```sh
-kubectl create namespace infisical --dry-run=client -o yaml | kubectl apply -f -
 kubectl create secret generic infisical-secrets \
-  -n infisical \
-  --from-env-file=platform/controllers/infisical/.env \
+  -n platform-services \
+  --from-env-file=platform-services/infisical/.env \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
@@ -456,7 +456,7 @@ kubectl create secret generic infisical-secrets \
 
 The bundled in-cluster PostgreSQL and Redis are **not** highly available. Their
 data is persisted via **two hand-provisioned `PersistentVolume` objects**
-(`platform/controllers/infisical/persistent-volumes.yaml`) that map to
+(`platform-services/infisical/persistent-volumes.yaml`) that map to
 directories on node `k8s-node-1`:
 
 | Component | PV name | Host path on `k8s-node-1` | Size |
@@ -471,6 +471,8 @@ these volumes. The Postgres and Redis pods are pinned to `k8s-node-1` via
 `nodeAffinity` on the PVs; node failure will make the data unavailable
 until `k8s-node-1` returns. Suitable for proof-of-concept only.
 
+Infisical's own Postgres (`infisical-postgres`) and Redis (`infisical-redis-master`) are separate from the shared Postgres in this namespace (which gets its password from Infisical). The PVCs are pre-created in `platform-services/infisical/persistent-volume-claims.yaml`. The chart hardcodes `redis-master` as the Redis host, so the HelmRelease patches `REDIS_URL` with a `postRenderers` entry; remove it if the chart is fixed. The in-cluster API address is `infisical-infisical-standalone-infisical.platform-services.svc.cluster.local:8080`; the `platform-services` default-deny policy is opened for it from `arc-runners`, `jobs` and `applications` in `platform-services/infisical/network-policy.yaml`.
+
 Before Flux reconciles for the first time, create the host directories on
 `k8s-node-1`:
 
@@ -480,7 +482,7 @@ sudo chmod 0700 /opt/infisical/postgres /opt/infisical/redis
 ```
 
 Infisical is exposed via the existing `ingress-nginx` controller at the hostname configured in
-`platform/controllers/infisical/helm-release.yaml` (`ingress.hostName`), which
+`platform-services/infisical/helm-release.yaml` (`ingress.hostName`), which
 must match `SITE_URL`.
 
 ## 🗺️ Roadmap

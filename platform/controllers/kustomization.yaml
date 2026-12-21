@@ -4,6 +4,4 @@ resources:
   - arc
   - metallb
   - ingress-nginx
-  - infisical
-  - secrets-operator
-  - infisical-bootstrap
+  - infisical # compatibility shim only; Infisical itself lives in platform-services/infisical

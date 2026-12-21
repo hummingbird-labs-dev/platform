@@ -1,0 +1,36 @@
+# Pre-created so the StatefulSets (infisical-postgres, infisical-redis-master) adopt the existing PVs
+# and their data instead of provisioning anything. The names are what the chart's volumeClaimTemplates
+# generate for fullnameOverride infisical-postgres / infisical-redis.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-infisical-postgres-0
+  namespace: platform-services
+  labels:
+    app.kubernetes.io/part-of: infisical
+    app.kubernetes.io/component: postgres
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: infisical-manual
+  volumeName: infisical-postgres
+  resources:
+    requests:
+      storage: 8Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data-infisical-redis-master-0
+  namespace: platform-services
+  labels:
+    app.kubernetes.io/part-of: infisical
+    app.kubernetes.io/component: redis
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: infisical-manual
+  volumeName: infisical-redis
+  resources:
+    requests:
+      storage: 8Gi

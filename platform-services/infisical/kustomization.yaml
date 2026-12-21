@@ -1,0 +1,14 @@
+# Infisical, its Secrets Operator and the operator's connection to it. Reconciled by the `infisical`
+# Flux Kustomization (gitops/infisical-kustomization.yaml), NOT by platform-services, so it is Ready
+# before anything that syncs secrets. No namespace: transformer here, every manifest sets its own.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - repository.yaml
+  - storage-class.yaml
+  - persistent-volumes.yaml
+  - persistent-volume-claims.yaml
+  - helm-release.yaml
+  - network-policy.yaml
+  - secrets-operator
+  - bootstrap
