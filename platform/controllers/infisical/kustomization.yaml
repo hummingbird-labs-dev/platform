@@ -1,8 +1,0 @@
-# TEMPORARY compatibility shim. Infisical now runs in platform-services (platform-services/infisical).
-# This keeps the old DNS name resolving for clients still configured with it (ARC runners, etl-ynab)
-# until they are updated; then delete this folder and the `infisical` namespace.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - namespace.yaml
-  - compat-service.yaml

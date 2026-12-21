@@ -98,7 +98,7 @@ platform/
 ├── bootstrap/flux-system/   Flux bootstrap & controllers
 ├── gitops/                  Flux Kustomizations (reconciliation order)
 ├── platform/
-│   ├── controllers/         arc, metallb, ingress-nginx (+ a temporary `infisical` compatibility shim)
+│   ├── controllers/         arc, metallb, ingress-nginx
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
 ├── platform-services/       Shared services layer: infisical (+ secrets-operator), postgres, airflow, registry, monitoring
