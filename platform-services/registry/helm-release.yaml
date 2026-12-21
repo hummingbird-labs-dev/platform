@@ -18,7 +18,11 @@ spec:
   values:
     ingress:
       hosts:
-        - host: registry.cluster
-          paths:
+        - paths:
             - path: /
               pathType: Prefix
+  valuesFrom:
+    - kind: Secret
+      name: registry-secret
+      valuesKey: REGISTRY_HOSTNAME
+      targetPath: ingress.hosts[0].host

@@ -14,6 +14,14 @@ spec:
       environmentSlug: prod
       secretPath: /platform-services/monitoring
   targets:
+    - name: monitoring-secret
+      namespace: monitoring
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          GRAFANA_HOSTNAME: '{{ .GRAFANA_HOSTNAME.Value | trimPrefix "https://" | trimPrefix "http://" | trimSuffix "/" }}'
     - name: grafana-admin
       namespace: monitoring
       kind: Secret

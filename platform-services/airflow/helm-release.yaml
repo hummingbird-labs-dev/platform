@@ -74,7 +74,7 @@ spec:
         ingressClassName: nginx
         path: /
         hosts:
-          - name: airflow.cluster
+          - name: placeholder.invalid
     scheduler:
       resources:
         requests:
@@ -139,6 +139,10 @@ spec:
         limits:
           memory: 512Mi
   valuesFrom:
+    - kind: Secret
+      name: airflow-secret
+      valuesKey: AIRFLOW_HOSTNAME
+      targetPath: ingress.apiServer.hosts[0].name
     - kind: Secret
       name: airflow-secret
       valuesKey: AIRFLOW_DAGS_REPO_URL

@@ -4,3 +4,4 @@ namespace: platform-services
 resources:
   - persistent-volumes.yaml
   - helm-release.yaml
+  - infisical.yaml
