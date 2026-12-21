@@ -99,10 +99,10 @@ platform/
 ├── gitops/                  Flux Kustomizations (reconciliation order)
 ├── platform/
 │   ├── controllers/         arc, metallb, ingress-nginx
+│   ├── jobs/                warehouse-auth: shared Infisical login (ServiceAccount, auth-delegator, ConfigMap) for job pods
 │   ├── namespaces/          Namespaces & default-deny policies
 │   └── runner-rbac/         ClusterRole for push-deploy pipelines (ARC runner)
 ├── platform-services/       Shared services layer: infisical (+ secrets-operator), postgres, airflow, registry, monitoring
-├── applications/            Transitional: jobs secret wiring only (to be removed)
 ├── charts/                  Shared Helm charts (nextjs, registry)
 ├── docs/                    Contributor guides
 └── .github/workflows/       Manifest validation & chart publishing
@@ -243,15 +243,15 @@ Also add the Airflow hostname to `INTERNAL_HOSTS` in `/edge/internal` (see the [
 
 ## 🧰 Jobs (ETL pipeline pods)
 
-The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `applications/jobs/`) runs run-to-completion pipeline pods launched by Airflow's `KubernetesPodOperator` from the [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) repo. Each pipeline lives in its own repo (`etl-<name>`) and image.
+The `jobs` namespace (`platform/namespaces/jobs-*.yaml`, `platform/jobs/`, `platform-services/jobs/`) runs run-to-completion pipeline pods launched by Airflow's `KubernetesPodOperator` from the [`airflow-dags`](https://github.com/hummingbird-labs-dev/airflow-dags) repo. Each pipeline lives in its own repo (`etl-<name>`) and image.
 
 - **Isolation:** `restricted` Pod Security, default-deny ingress, and `jobs` is in `postgres-allow-app-namespaces` so pods can reach Postgres (5432). Egress is unrestricted, like the rest of the cluster.
 - **RBAC:** `airflow-pod-runner` Role (owned by the `platform-services` layer, `platform-services/airflow/jobs-rbac/`, because it grants Airflow access) lets the Airflow `scheduler` and `triggerer` service accounts manage pods and read pod logs in `jobs` only.
-- **Secrets:** one `InfisicalStaticSecret` per pipeline in `applications/jobs/infisical.yaml`, producing Secret `etl-<name>` that the pod loads via `envFrom`. For `etl-ynab`:
+- **Secrets:** the shared warehouse connection is Secret `warehouse-db` (`WAREHOUSE_DB_URL`, synced in `platform-services/jobs/warehouse-secrets.yaml`), with ServiceAccount, auth-delegator binding and ConfigMap `warehouse` in `platform/jobs/` for runtime Infisical login. Everything pipeline-specific is owned by the pipeline's repo: its CI applies an `InfisicalStaticSecret` producing Secret `etl-<name>` into `jobs` (`deploy/` in the repo; the runner's `app-deployer` role allows it), and the pod loads both Secrets via `envFrom`. For `etl-ynab`:
 
 | Path           | Key                     | Value                                                    |
 | -------------- | ----------------------- | -------------------------------------------------------- |
-| `/platform-services/postgres` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters) |
+| `/platform-services/postgres` | `WAREHOUSE_DB_PASSWORD` | Password of the `etl` Postgres user (URL-safe characters); used by `warehouse-db` |
 | `/applications/etl-ynab` | `YNAB_API_TOKEN`        | YNAB personal access token                               |
 | `/applications/etl-ynab` | `YNAB_BUDGET_ID`        | Budget UUID, or `last-used`                              |
 
@@ -263,11 +263,11 @@ kubectl exec -i -n platform-services postgresql-0 -- sh -c \
   'psql -U "$POSTGRES_USER" -v etl_password="'"'"'<WAREHOUSE_DB_PASSWORD>'"'"'" -f -' < bootstrap_warehouse.sql
 ```
 
-Adding a pipeline: new `etl-<name>` repo, a new target in `applications/jobs/infisical.yaml`, a DAG in `airflow-dags` (see its README).
+Adding a pipeline: new `etl-<name>` repo, a `deploy/infisical-static-secret.yaml` applied by its CI, a DAG in `airflow-dags` (see its README).
 
 ## 🗄️ Platform services
 
-Flux order: `platform-baselines` → `infisical` (Infisical and its Secrets Operator, path `./platform-services/infisical`, applied by its own Kustomization so it is Ready first) → `platform-services` (own Kustomization, path `./platform-services`) → `applications`. Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
+Flux order: `platform-baselines` → `infisical` (Infisical and its Secrets Operator, path `./platform-services/infisical`, applied by its own Kustomization so it is Ready first) → `platform-services` (own Kustomization, path `./platform-services`). Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
 ### Infisical layout
 
@@ -279,7 +279,7 @@ The data lives on the `data-postgres-0` PV (`persistentVolumeReclaimPolicy: Reta
 
 ```bash
 # 1. Stop Flux from reconciling the old layout and take a safety dump
-flux suspend kustomization applications
+flux suspend kustomization platform-services
 kubectl -n backing-services exec postgresql-0 -- sh -c 'pg_dumpall -U "$POSTGRES_USER"' > postgres-backup.sql   # keep outside git
 
 # 2. Stop Postgres and confirm the PV is Retain
@@ -295,9 +295,9 @@ kubectl patch pv data-postgres-0 --type merge -p '{"spec":{"claimRef":null}}'
 
 # 5. Push the change and resume Flux. The new StatefulSet creates
 #    platform-services/data-postgresql-0 which binds data-postgres-0 (the only PV in `postgres-manual`).
-flux resume kustomization applications
+flux resume kustomization platform-services
 flux reconcile kustomization platform-baselines --with-source
-flux reconcile kustomization applications
+flux reconcile kustomization platform-services
 kubectl -n platform-services get pods,pvc
 kubectl get pv data-postgres-0   # Bound to platform-services/data-postgresql-0
 ```
@@ -391,7 +391,7 @@ For each application that needs secrets from Infisical:
    URL bar while inside the project, e.g. `hummingbirdlabs-dev-a1b2`).
 2. **In this repo**: add a single `infisical.yaml` file under the app's
    directory containing only an `InfisicalStaticSecret` (see
-   `applications/jobs/infisical.yaml` as the example). Set:
+   `platform-services/jobs/warehouse-secrets.yaml` as the example). Set:
    - `spec.sources[0].projectSlug` to the Project Slug from step 1.
    - `spec.sources[0].secretPath` to `/` or `/<folder>` matching where
      the secrets live in Infisical.
@@ -509,4 +509,4 @@ Refer to [`architecture`](https://github.com/hummingbird-labs-dev/architecture) 
 
 ## Cluster domain
 
-The LAN domain is defined once, as `DOMAIN` in [`bootstrap/flux-system/cluster-vars.yaml`](bootstrap/flux-system/cluster-vars.yaml) (ConfigMap `flux-system/cluster-vars`). The `platform-baselines`, `platform-services` and `applications` Kustomizations use it as `postBuild.substituteFrom`, so manifests and HelmRelease values write hosts as `<name>.${DOMAIN}`. A literal `$` in those manifests must be written `$${...}`. Push-deployed apps set only `ingress.subdomain` on the `nextjs` chart (1.3.0+), which reads `DOMAIN` from the same ConfigMap via `lookup`. The internal edge Caddy is configured separately (`INTERNAL_HOSTS` in Infisical `/edge/internal`) and must cover `*.<DOMAIN>`.
+The LAN domain is defined once, as `DOMAIN` in [`bootstrap/flux-system/cluster-vars.yaml`](bootstrap/flux-system/cluster-vars.yaml) (ConfigMap `flux-system/cluster-vars`). The `platform-baselines` and `platform-services` Kustomizations use it as `postBuild.substituteFrom`, so manifests and HelmRelease values write hosts as `<name>.${DOMAIN}`. A literal `$` in those manifests must be written `$${...}`. Push-deployed apps set only `ingress.subdomain` on the `nextjs` chart (1.3.0+), which reads `DOMAIN` from the same ConfigMap via `lookup`. The internal edge Caddy is configured separately (`INTERNAL_HOSTS` in Infisical `/edge/internal`) and must cover `*.<DOMAIN>`.

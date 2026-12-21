@@ -1,5 +1,5 @@
 # The one place the LAN domain is defined. Flux substitutes ${DOMAIN} into every
-# manifest of the platform-baselines, platform-services and applications Kustomizations
+# manifest of the platform-baselines and platform-services Kustomizations
 # (postBuild.substituteFrom), and the nextjs chart reads it for app Ingress hosts.
 # Applied with the rest of bootstrap/flux-system/ (see README).
 apiVersion: v1
