@@ -2,6 +2,9 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: infisical-manual
+  annotations:
+    # Keep the object when Flux prunes it; the Infisical move to platform-services re-owns it
+    kustomize.toolkit.fluxcd.io/prune: disabled
 provisioner: kubernetes.io/no-provisioner
 volumeBindingMode: WaitForFirstConsumer
 reclaimPolicy: Retain
