@@ -60,4 +60,4 @@ spec:
       ingressClassName: nginx
       nginx:
         enabled: false
-      hostName: infisical.lan.hummingbirdlabs.dev
+      hostName: infisical.cluster
