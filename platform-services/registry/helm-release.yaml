@@ -18,7 +18,7 @@ spec:
   values:
     ingress:
       hosts:
-        - host: registry.cluster
+        - host: registry.${DOMAIN}
           paths:
             - path: /
               pathType: Prefix

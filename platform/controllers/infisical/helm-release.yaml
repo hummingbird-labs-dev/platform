@@ -60,4 +60,4 @@ spec:
       ingressClassName: nginx
       nginx:
         enabled: false
-      hostName: infisical.cluster
+      hostName: infisical.${DOMAIN}

@@ -40,10 +40,28 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default (printf "%s-secret" (include "nextjs.fullname" .)) .Values.infisical.secretName }}
 {{- end }}
 
-{{/* Ingress host: explicit value, else read from the Infisical-synced Secret when it already exists. */}}
+{{/* Cluster domain: explicit ingress.domain, else DOMAIN from the cluster-vars ConfigMap (flux-system). */}}
+{{- define "nextjs.domain" -}}
+{{- if .Values.ingress.domain -}}
+{{- .Values.ingress.domain -}}
+{{- else -}}
+{{- $cm := lookup "v1" "ConfigMap" .Values.ingress.domainConfigMap.namespace .Values.ingress.domainConfigMap.name -}}
+{{- if and $cm $cm.data (hasKey $cm.data "DOMAIN") -}}
+{{- index $cm.data "DOMAIN" -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
+{{/* Ingress host: explicit host, else <subdomain>.<domain>, else read from the Infisical-synced Secret when it already exists. */}}
 {{- define "nextjs.ingressHost" -}}
 {{- if .Values.ingress.host -}}
 {{- .Values.ingress.host -}}
+{{- else if .Values.ingress.subdomain -}}
+{{- $domain := include "nextjs.domain" . -}}
+{{- if and .Values.ingress.enabled (not $domain) -}}
+{{- fail "ingress.subdomain needs a domain: set ingress.domain or create the cluster-vars ConfigMap" -}}
+{{- end -}}
+{{- printf "%s.%s" .Values.ingress.subdomain $domain -}}
 {{- else if .Values.ingress.hostFromSecretKey -}}
 {{- $s := lookup "v1" "Secret" .Release.Namespace (include "nextjs.secretName" .) -}}
 {{- if and $s $s.data (hasKey $s.data .Values.ingress.hostFromSecretKey) -}}

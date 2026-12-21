@@ -127,7 +127,7 @@ spec:
         ingressClassName: nginx
         path: /
         hosts:
-          - grafana.cluster
+          - grafana.${DOMAIN}
     kube-state-metrics:
       resources:
         requests:

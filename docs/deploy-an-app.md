@@ -15,17 +15,17 @@ Apps deploy into the shared, Flux-owned `applications` namespace (which already 
 
 None per app. The shared chart creates everything the app needs in one `helm upgrade --install --take-ownership` (Helm >= 3.17) run after `kubectl create namespace <name>` (Helm cannot install a chart-owned Namespace with `--create-namespace`: it fails with "namespaces already exists"; without a pre-existing namespace it fails with "not found". The pre-created namespace is adopted and labelled by the chart): the Namespace (restricted Pod Security), a default-deny-ingress NetworkPolicy (except ingress-nginx), an `InfisicalStaticSecret` and the Deployment/Service/ServiceAccount/Ingress. Set `infisical.secretPath` and `infisical.keys` in the app's values.
 
-Only the Infisical keys are manual: add `<NAME>_HOSTNAME` in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`), for example `site.lan.hummingbirdlabs.dev`. The Ingress host is read from the synced Secret (`ingress.hostFromSecretKey`), so the first deploy creates the Secret and the next run creates the Ingress.
+The Ingress host is `<subdomain>.<domain>`: set `ingress.subdomain` in `.github/values.yaml`; the domain comes from the `cluster-vars` ConfigMap (see the platform README, "Cluster domain"). Only the Infisical keys are manual: add the app's secret keys in Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`, path `/applications/<name>`).
 
 ## 2. App repo
 
 - A Dockerfile that runs non-root on a port above 1024 with an HTTP health path.
-- `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.hostFromSecretKey`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
+- `.github/values.yaml`: values for a shared chart from `platform/charts/` (currently `nextjs` for Next.js static sites); set `infisical.*` and `ingress.subdomain`; the workflow supplies `image.tag`. The shared chart defaults: 2 replicas, zero-unavailable rolling updates, non-root, read-only root filesystem, dropped capabilities, no service account token, small limits, readiness/liveness probes.
 - `.github/workflows/build.yml` (copy from `application-website`, change `IMAGE`, `NAMESPACE` and the release name): pull requests build only; pushes to `main` push `1.0.<run_number>`, `sha-<sha>`, and `latest`, then run `helm upgrade --install <name> oci://registry.lan.hummingbirdlabs.dev/charts/<chart> --version <pinned> -n <name> --take-ownership --values .github/values.yaml --atomic --wait` with `image.tag=sha-<sha>`.
 
 ## Node servers and databases
 
-The `nextjs` chart (1.2.0+) can also run a Next.js standalone server: set `env` (list of `{name, value}`) and `envFromSecret: true` to expose every key of the Infisical-synced Secret as env vars, plus `probes.path`, `resources` and `replicaCount` as needed. An app that talks to Postgres must have its namespace added to `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); the chart's NetworkPolicy only restricts ingress, so egress is open.
+The `nextjs` chart (1.3.0+ for `ingress.subdomain`) can also run a Next.js standalone server: set `env` (list of `{name, value}`) and `envFromSecret: true` to expose every key of the Infisical-synced Secret as env vars, plus `probes.path`, `resources` and `replicaCount` as needed. An app that talks to Postgres must have its namespace added to `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); the chart's NetworkPolicy only restricts ingress, so egress is open.
 
 ## Hostnames and exposure
 
