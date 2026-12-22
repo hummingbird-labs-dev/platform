@@ -38,7 +38,7 @@ spec:
             command: ["/home/runner/run.sh"]
             env:
               - name: INFISICAL_URL
-                value: http://infisical-infisical-standalone-infisical.platform-services.svc.cluster.local:8080
+                value: http://10.10.1.102:8080
               - name: INFISICAL_IDENTITY_ID
                 value: 52e54ae5-7bba-40d6-a7ae-73646ce569f1
               - name: INFISICAL_PROJECT_SLUG

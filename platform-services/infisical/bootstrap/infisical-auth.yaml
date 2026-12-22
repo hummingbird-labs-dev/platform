@@ -4,7 +4,7 @@ metadata:
   name: infisical
   namespace: applications
 spec:
-  address: http://infisical-infisical-standalone-infisical.platform-services.svc.cluster.local:8080
+  address: http://10.10.1.102:8080
 ---
 apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalAuth

@@ -473,7 +473,7 @@ these volumes. The Postgres and Redis pods are pinned to `k8s-node-1` via
 `nodeAffinity` on the PVs; node failure will make the data unavailable
 until `k8s-node-1` returns. Suitable for proof-of-concept only.
 
-Infisical's own Postgres (`infisical-postgres`) and Redis (`infisical-redis-master`) are separate from the shared Postgres in this namespace (which gets its password from Infisical). The PVCs are pre-created in `platform-services/infisical/persistent-volume-claims.yaml`. The chart hardcodes `redis-master` as the Redis host, so the HelmRelease patches `REDIS_URL` with a `postRenderers` entry; remove it if the chart is fixed. The in-cluster API address is `infisical-infisical-standalone-infisical.platform-services.svc.cluster.local:8080`; the `platform-services` default-deny policy is opened for it from `arc-runners`, `jobs` and `applications` in `platform-services/infisical/network-policy.yaml`.
+**Infisical no longer runs in the cluster.** The server, its Postgres and Redis run in a Proxmox LXC (Docker Compose, see the `infrastructure` and `configuration` repos) at `infisical.${DOMAIN}`, fronted by the internal edge. The operator and the ARC runner talk to it directly at `http://10.10.1.102:8080` so neither depends on the edge. The old PVs/PVCs and `/opt/infisical` host data are kept only as a rollback copy and can be deleted once the LXC has proven itself. The Kubernetes Auth identity must point at the cluster API server (`https://<master>:6443`, CA and token-reviewer JWT) because Infisical can no longer reach the in-cluster Service.
 
 Before Flux reconciles for the first time, create the host directories on
 `k8s-node-1`:

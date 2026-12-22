@@ -1,4 +1,5 @@
-# Infisical, its Secrets Operator and the operator's connection to it. Reconciled by the `infisical`
+# Infisical's Secrets Operator and the operator's connection to it. The Infisical server itself now
+# runs in a Proxmox LXC (10.10.1.102:8080); the PVs/PVCs below are kept only as a rollback copy of its data. Reconciled by the `infisical`
 # Flux Kustomization (gitops/infisical-kustomization.yaml), NOT by platform-services, so it is Ready
 # before anything that syncs secrets. No namespace: transformer here, every manifest sets its own.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -8,8 +9,6 @@ resources:
   - storage-class.yaml
   - persistent-volumes.yaml
   - persistent-volume-claims.yaml
-  - helm-release.yaml
-  - network-policy.yaml
   - secrets-operator
   # bootstrap/ (InfisicalConnection/Auth CRs) is its own Flux Kustomization: its CRDs come from the
   # secrets-operator HelmRelease above, so it cannot be applied in the same pass
