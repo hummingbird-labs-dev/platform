@@ -5,5 +5,4 @@ resources:
   - airflow
   - airflow/jobs-rbac
   - jobs
-  - registry
   - monitoring

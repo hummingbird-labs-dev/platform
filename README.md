@@ -167,7 +167,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-The registry no longer runs in the cluster. It runs in a Proxmox LXC (Docker Compose, defined in the `infrastructure` and `configuration` repos) and is served at `registry.${DOMAIN}` through the internal edge (TLS ends there). Auth is currently off (LAN only) and will move to htpasswd. The old 20Gi PV (`registry-data`, `/opt/registry/data` on `k8s-node-2`) is kept only as a rollback copy of the images; delete it once the LXC has proven itself.
+The registry no longer runs in the cluster. It runs in a Proxmox LXC (Docker Compose, defined in the `infrastructure` and `configuration` repos) and is served at `registry.${DOMAIN}` through the internal edge (TLS ends there). Auth is currently off (LAN only) and will move to htpasswd. The old PV is deleted; the images left on `k8s-node-2` (`/opt/registry/data`) are a rollback copy you can remove by hand.
 
 ```bash
 docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
@@ -467,7 +467,7 @@ these volumes. The Postgres and Redis pods are pinned to `k8s-node-1` via
 `nodeAffinity` on the PVs; node failure will make the data unavailable
 until `k8s-node-1` returns. Suitable for proof-of-concept only.
 
-**Infisical no longer runs in the cluster.** The server, its Postgres and Redis run in a Proxmox LXC (Docker Compose, see the `infrastructure` and `configuration` repos) at `infisical.${DOMAIN}`, fronted by the internal edge. The operator and the ARC runner talk to it directly at `http://10.10.1.102:8080` so neither depends on the edge. The old PVs/PVCs and `/opt/infisical` host data are kept only as a rollback copy and can be deleted once the LXC has proven itself. The Kubernetes Auth identity must point at the cluster API server (`https://<master>:6443`, CA and token-reviewer JWT) because Infisical can no longer reach the in-cluster Service.
+**Infisical no longer runs in the cluster.** The server, its Postgres and Redis run in a Proxmox LXC (Docker Compose, see the `infrastructure` and `configuration` repos) at `infisical.${DOMAIN}`, fronted by the internal edge. The operator and the ARC runner talk to it directly at `http://10.10.1.102:8080` so neither depends on the edge. The old PVs and PVCs are deleted; the data left on `k8s-node-1` (`/opt/infisical`) is a rollback copy you can remove by hand. The Kubernetes Auth identity must point at the cluster API server (`https://<master>:6443`, CA and token-reviewer JWT) because Infisical can no longer reach the in-cluster Service.
 
 Before Flux reconciles for the first time, create the host directories on
 `k8s-node-1`:
