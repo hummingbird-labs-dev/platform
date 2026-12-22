@@ -1,6 +1,7 @@
+# The registry runs in a Proxmox LXC now (registry.${DOMAIN}). Only the old PV is kept, as a rollback
+# copy of the images at /opt/registry/data on k8s-node-2; delete it once the LXC has proven itself.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: platform-services
 resources:
   - persistent-volumes.yaml
-  - helm-release.yaml

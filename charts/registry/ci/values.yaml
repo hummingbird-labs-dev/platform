@@ -1,6 +1,0 @@
-ingress:
-  hosts:
-    - host: lint.example.test
-      paths:
-        - path: /
-          pathType: Prefix

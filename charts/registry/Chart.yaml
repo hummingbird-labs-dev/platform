@@ -1,6 +1,0 @@
-apiVersion: v2
-name: registry
-description: A Helm chart for the in-cluster container registry
-type: application
-version: 1.0.0
-appVersion: "2"

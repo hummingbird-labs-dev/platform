@@ -167,13 +167,7 @@ No additional configuration needed—just define an `Ingress` resource in your d
 
 ## 📦 Container Registry
 
-A `registry:2` instance runs in the shared `platform-services` namespace (`platform-services/registry/`, chart in `charts/registry/`) and serves private images for workloads on the cluster. It is not used for cluster bootstrap.
-
-- **Host:** `registry.${DOMAIN}` (`DOMAIN` from the `cluster-vars` ConfigMap, see "Cluster domain" below), routed by the internal edge to ingress-nginx. TLS terminates at the edge.
-- **Auth:** none (LAN only), matching the previous LXC registry.
-- **Storage:** 20Gi static `hostPath` PV (`registry-manual`, `/opt/registry/data` on `k8s-node-2`); the cluster has no dynamic provisioner.
-- **Large pushes:** the ingress sets `proxy-body-size: "0"`, 600s timeouts and disables request buffering.
-- The ingress host is always set (`registry.${DOMAIN}`), so it can never match every host.
+The registry no longer runs in the cluster. It runs in a Proxmox LXC (Docker Compose, defined in the `infrastructure` and `configuration` repos) and is served at `registry.${DOMAIN}` through the internal edge (TLS ends there). Auth is currently off (LAN only) and will move to htpasswd. The old 20Gi PV (`registry-data`, `/opt/registry/data` on `k8s-node-2`) is kept only as a rollback copy of the images; delete it once the LXC has proven itself.
 
 ```bash
 docker tag <app>:<tag> registry.lan.<domain>/<app>:<tag>
