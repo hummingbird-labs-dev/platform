@@ -1,5 +1,6 @@
 # Static local volume for the devbox home directory (5Gi). Prune is disabled and the reclaim policy is Retain,
 # so logins and checkouts survive removal of this folder.
+# Pinned to one node of the 4-6 group (a local volume lives on exactly one node).
 # One-time setup on the node: sudo install -d -o 10001 -g 10001 -m 700 /opt/devbox/home
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
@@ -34,4 +35,4 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - REPLACE_WITH_NODE_NAME
+                - k8s-node-4
