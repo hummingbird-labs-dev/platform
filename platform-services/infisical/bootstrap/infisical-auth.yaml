@@ -4,7 +4,7 @@ metadata:
   name: infisical
   namespace: applications
 spec:
-  address: http://10.10.1.102:8080
+  address: https://infisical.lan.hummingbirdlabs.dev
 ---
 apiVersion: secrets.infisical.com/v1beta1
 kind: InfisicalAuth
