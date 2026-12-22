@@ -1,0 +1,14 @@
+# Home of the devbox (manifests, image and CI live in the development-devbox repo).
+# Prune is disabled so removing this folder never deletes the namespace and the logins/checkouts on its volume.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: development
+  labels:
+    name: development
+    app.kubernetes.io/part-of: hummingbird-platform
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
