@@ -263,6 +263,26 @@ Adding a pipeline: new `etl-<name>` repo, a `deploy/infisical-static-secret.yaml
 
 Flux order: `platform-baselines` → `infisical` (Infisical and its Secrets Operator, path `./platform-services/infisical`, applied by its own Kustomization so it is Ready first) → `platform-services` (own Kustomization, path `./platform-services`). Shared services (postgres, airflow, registry, monitoring; monitoring keeps its own namespace) live in `platform-services/`; the `platform-services` namespace holds: `postgres/` (plain StatefulSet, `postgresql.platform-services.svc.cluster.local:5432`), `airflow/` and `registry/`. The namespace has `baseline` Pod Security and a default-deny ingress `NetworkPolicy` that allows ingress-nginx (also used for the external TCP 5432 passthrough, `platform-services/postgres-postgresql`) and same-namespace traffic. Namespaces that may reach Postgres are listed in `postgres-allow-app-namespaces` (`platform/namespaces/platform-services-postgres-clients.yaml`); add a namespace there to grant access. Secrets for these services are synced by `InfisicalStaticSecret`s in `platform-services` that still use the shared `applications` `InfisicalAuth`.
 
+### Postgres backups
+
+`platform-services/postgres/backup.yaml` runs `pg_dumpall` every night at 02:17 UTC into `/opt/postgres/backups` on `k8s-node-2` and keeps 14 days. Every Sunday `postgres-restore-check` restores the newest dump into a throwaway server inside its pod and prints a table count per database. The dumps survive the loss of `k8s-node-1`, but not of the Proxmox host that runs both nodes, so copy them off that host.
+
+Before Flux applies it, create the directory on `k8s-node-2`:
+
+```bash
+sudo install -d -o 999 -g 999 -m 700 /opt/postgres/backups
+```
+
+Run both jobs once by hand after the first deploy:
+
+```bash
+kubectl -n platform-services create job --from=cronjob/postgres-backup backup-now
+kubectl -n platform-services wait --for=condition=complete job/backup-now --timeout=10m
+kubectl -n platform-services create job --from=cronjob/postgres-restore-check restore-now
+kubectl -n platform-services wait --for=condition=complete job/restore-now --timeout=10m
+kubectl -n platform-services logs job/restore-now
+```
+
 ### Infisical layout
 
 One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.

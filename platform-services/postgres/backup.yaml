@@ -1,0 +1,165 @@
+# Nightly pg_dumpall to a volume on k8s-node-2 (Postgres runs on k8s-node-1), and a weekly restore of the
+# newest dump into a throwaway server. One-time setup on k8s-node-2:
+#   sudo install -d -o 999 -g 999 -m 700 /opt/postgres/backups
+# Scripts use $VAR without braces because Flux substitutes the braced form.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: postgres-backup-manual
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-backups
+  labels:
+    app.kubernetes.io/part-of: postgres
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: postgres-backup-manual
+  local:
+    path: /opt/postgres/backups
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - k8s-node-2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: postgres-backup-manual
+  volumeName: postgres-backups
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: "17 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: postgres:16.2
+              env:
+                - name: PGHOST
+                  value: postgresql
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-auth
+                      key: postgres-user
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-auth
+                      key: postgres-password
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  umask 077
+                  out=/backups/postgres-$(date -u +%Y%m%dT%H%M%SZ).sql.gz
+                  pg_dumpall | gzip > "$out.partial"
+                  mv "$out.partial" "$out"
+                  ls -l "$out"
+                  find /backups -name 'postgres-*' -mtime +14 -delete
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-restore-check
+spec:
+  schedule: "47 3 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: restore
+              image: postgres:16.2
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  dump=$(ls -1 /backups/postgres-*.sql.gz | tail -n 1)
+                  echo "restoring $dump"
+                  initdb -D /scratch/data -U restore_check --auth=trust > /dev/null
+                  pg_ctl -D /scratch/data -o "-c listen_addresses='' -k /scratch" -l /scratch/server.log -w start
+                  gunzip -c "$dump" | psql -h /scratch -U restore_check -d postgres -q -v ON_ERROR_STOP=1 > /dev/null
+                  for db in $(psql -h /scratch -U restore_check -d postgres -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1"); do
+                    tables=$(psql -h /scratch -U restore_check -d "$db" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')")
+                    echo "$db: $tables tables"
+                  done
+                  pg_ctl -D /scratch/data -m fast stop
+                  echo "restore ok"
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                  readOnly: true
+                - name: scratch
+                  mountPath: /scratch
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups
+                readOnly: true
+            - name: scratch
+              emptyDir: {}
