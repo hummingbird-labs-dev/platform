@@ -30,8 +30,29 @@ spec:
     containerMode:
       type: dind
     runnerNamespace: arc-runners
+    # Keep runners and listener on nodes 1-3 (nodes 4-6 on proxmox2 have limited RAM).
+    listenerTemplate:
+      spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
+        containers:
+          - name: listener
     template:
       spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
