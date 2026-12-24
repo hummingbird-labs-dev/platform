@@ -2,7 +2,7 @@
 
 > The declarative source of truth for the Hummingbird Labs Kubernetes platform.
 
-This repository defines the desired state for cluster- and platform-level systems only, reconciled by Flux (CD). **Applications are never deployed from this repository:** every application is deployed by push (GitHub Actions on the ARC runner, installing a registry Helm chart such as `oci://registry.lan.hummingbirdlabs.dev/charts/nextjs`) from its own repo. All changes are version-controlled so they can be reviewed, validated, reconciled, and reverted.
+This repository defines the desired state for cluster- and platform-level systems only, reconciled by Flux (CD). **Applications are never deployed from this repository:** every application is deployed by push (GitHub Actions on the ARC runners, installing a registry Helm chart such as `oci://registry.lan.hummingbirdlabs.dev/charts/nextjs`) from its own repo. All changes are version-controlled so they can be reviewed, validated, reconciled, and reverted.
 
 ## 🎯 Purpose
 
@@ -101,7 +101,7 @@ platform/
 │   ├── controllers/         arc, metallb, ingress-nginx
 │   ├── jobs/                warehouse-auth: shared Infisical login (ServiceAccount, auth-delegator, ConfigMap) for job pods
 │   ├── namespaces/          Namespaces & default-deny policies
-│   └── runner-rbac/         namespaced Roles for push-deploy pipelines (ARC runner)
+│   └── runner-rbac/         runner permissions for push-deploy pipelines
 ├── platform-services/       Shared services layer: infisical (+ secrets-operator), postgres, airflow, registry, monitoring
 ├── charts/                  Shared Helm charts (nextjs, registry)
 ├── docs/                    Contributor guides
@@ -320,11 +320,11 @@ flux resume kustomization platform-baselines           # removes the empty `regi
 | `arc-runners-public` | public repos | deploys to `applications-public`; no Kubernetes Secrets, no Infisical |
 | `arc-runners-private` | `application-nectar`, `application-investment-projector`, `application-hsa-shoebox` | reads all Secrets; Infisical folders arrive as Secrets in `arc-private-secrets` |
 
-The private label is registered per repository (one release each in `platform/controllers/arc/runners-private.yaml`), because the organization has no runner groups. The operator creates each runner namespace's `arc-github-token` Secret from `ARC_GITHUB_TOKEN` in `/platform-services/arc`. Workflows never call Infisical; the operator syncs each folder (`platform-services/arc-secrets/`, add an entry for a new folder). `arc-runner-set` remains until every repo has moved.
+The private label is registered per repository (one release each in `platform/controllers/arc/runners-private.yaml`), because the organization has no runner groups. The operator creates each runner namespace's `arc-github-token` Secret from `ARC_GITHUB_TOKEN` in `/platform-services/arc`. Workflows never call Infisical; the operator syncs each folder (`platform-services/arc-secrets/`, add an entry for a new folder).
 
 ## 🚀 Deploying Apps
 
-Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
+Push-deployed apps (build → registry → helm from an ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
 
 ## 📋 Operating Principles
 
@@ -476,7 +476,7 @@ these volumes. The Postgres and Redis pods are pinned to `k8s-node-1` via
 `nodeAffinity` on the PVs; node failure will make the data unavailable
 until `k8s-node-1` returns. Suitable for proof-of-concept only.
 
-**Infisical no longer runs in the cluster.** The server, its Postgres and Redis run in a Proxmox LXC (Docker Compose, see the `infrastructure` and `configuration` repos) at `infisical.${DOMAIN}`, fronted by the internal edge. The operator and the ARC runner use the same hostname. The old PVs and PVCs are deleted; the data left on `k8s-node-1` (`/opt/infisical`) is a rollback copy you can remove by hand. The Kubernetes Auth identity must point at the cluster API server (`https://<master>:6443`, CA and token-reviewer JWT) because Infisical can no longer reach the in-cluster Service.
+**Infisical no longer runs in the cluster.** The server, its Postgres and Redis run in a Proxmox LXC (Docker Compose, see the `infrastructure` and `configuration` repos) at `infisical.${DOMAIN}`, fronted by the internal edge. The operator uses that hostname. The old PVs and PVCs are deleted; the data left on `k8s-node-1` (`/opt/infisical`) is a rollback copy you can remove by hand. The Kubernetes Auth identity must point at the cluster API server (`https://<master>:6443`, CA and token-reviewer JWT) because Infisical can no longer reach the in-cluster Service.
 
 Before Flux reconciles for the first time, create the host directories on
 `k8s-node-1`:

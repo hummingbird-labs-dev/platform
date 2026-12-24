@@ -3,11 +3,16 @@
 Apps are deployed by their own GitHub Actions pipeline, not by Flux. Flux only manages the one-time prerequisites; the app repo owns only its values file and workflow; the chart is shared from `platform/charts/` and delivered as a versioned OCI artifact from `oci://registry.lan.hummingbirdlabs.dev/charts`. Apps pin a chart version, so chart changes reach an app only when its workflow bumps the pin.
 
 ```text
-push to main -> arc-runner-set builds image -> registry.lan.hummingbirdlabs.dev/<app>:sha-<sha>
+push to main -> ARC runner builds image -> registry.lan.hummingbirdlabs.dev/<app>:sha-<sha>
              -> same job runs `helm upgrade --install --atomic` (in-cluster service account)
 ```
 
-The registry and Kubernetes API are only reachable on the LAN, so the job must run on the in-cluster `arc-runner-set` runners. The runner pod's service account (`arc-system/arc-runner-set-gha-rs-no-permission`) is bound to namespaced Roles only (`platform/platform/runner-rbac/`): `app-deployer` in `applications`, `secret-sync-deployer` in `jobs`, and a read of the `cluster-vars` ConfigMap in `flux-system`. Nothing per app lives in this repo.
+The registry and Kubernetes API are only reachable on the LAN, so the job must run on an in-cluster runner:
+
+- **Private repos** use `arc-runners-private`. It deploys into `applications` (`app-deployer`) and can read every Secret. A new private repo needs its own release in `platform/controllers/arc/runners-private.yaml` and its service account is already bound.
+- **Public repos** use `arc-runners-public`. It deploys into `applications-public` (`public-deployer`) with no access to Secrets or Infisical, so set `HELM_DRIVER: configmap` in the workflow and don't enable `infisical.*`.
+
+The steps below that use `applications` or `/applications/<name>` are for private apps.
 
 ## 1. Platform prerequisites
 
@@ -33,12 +38,12 @@ Hostnames come from Infisical, never git. Internal `*.lan` hosts resolve through
 
 ## Trade-offs
 
-- **The runner is confined to namespaces.** Its Roles cover only `applications` and `jobs` (plus one named ConfigMap), so it cannot read Secrets elsewhere (Flux, Infisical, ARC), patch namespaces or deploy outside those two. Within `applications` it can still read and overwrite every app's Secrets, so only run trusted repos on `arc-runner-set`. Apps must set `namespace.create: false` because the runner can no longer patch namespaces.
+- **Private runners are trusted.** They read every Secret in the cluster and can overwrite every app's Secrets in `applications`, so only register them to repos you trust. Public runners can do neither. Apps must set `namespace.create: false` because runners cannot patch namespaces.
 - Deploys are push-based: git does not hold the live image tag, and manual changes are not reverted. `--atomic` rolls a failed upgrade back automatically. Roll back by re-running an earlier workflow or applying an older `sha-` tag.
 
 ## Chart versioning and publishing
 
-- `.github/workflows/publish-charts.yaml` (platform, `arc-runner-set`) runs on changes under `charts/nextjs/` on `main` (and `workflow_dispatch`). It lints, packages, and `helm push`es each chart listed in `CHARTS` to `oci://registry.lan.hummingbirdlabs.dev/charts`. No credentials are needed (the registry has no auth).
+- `.github/workflows/publish-charts.yaml` (platform, `arc-runners-public`) runs on changes under `charts/nextjs/` on `main` (and `workflow_dispatch`). It lints, packages, and `helm push`es each chart listed in `CHARTS` to `oci://registry.lan.hummingbirdlabs.dev/charts`. No credentials are needed (the registry has no auth).
 - The version comes from `Chart.yaml`. Every chart change must bump `version`; if that version is already published the job warns and skips, so edits without a bump never ship.
 - To publish another shared chart, add its name to `CHARTS`. Charts may include `ci/values.yaml` for lint-only required values (excluded from the package via `.helmignore`).
 - Apps pin `CHART_VERSION` in their workflow. To adopt a new chart version, publish it first, then change the pin in the app repo.
