@@ -11,7 +11,7 @@ metadata:
   name: arc-runner-private
   namespace: arc-runners-private
 ---
-# Add each new private repo to this list. Never add a public one.
+# Only jobs from private repositories may run here. Anything it cannot confirm is refused.
 # Failing the hook is not enough (steps with `if: always()` would still run), so it kills the runner.
 apiVersion: v1
 kind: ConfigMap
@@ -21,11 +21,9 @@ metadata:
 data:
   job-started.sh: |
     #!/bin/bash
-    case "$GITHUB_REPOSITORY" in
-      hummingbird-labs-dev/application-nectar) exit 0 ;;
-      hummingbird-labs-dev/application-investment-projector) exit 0 ;;
-      hummingbird-labs-dev/application-hsa-shoebox) exit 0 ;;
-    esac
+    if jq -e '.repository.private == true' "$GITHUB_EVENT_PATH" >/dev/null 2>&1; then
+      exit 0
+    fi
     echo "::error::$GITHUB_REPOSITORY may not use the private runners"
     for target in Runner.Listener Runner.Worker; do
       for proc in /proc/[0-9]*; do

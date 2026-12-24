@@ -9,7 +9,7 @@ push to main -> ARC runner builds image -> registry.lan.hummingbirdlabs.dev/<app
 
 The registry and Kubernetes API are only reachable on the LAN, so the job must run on an in-cluster runner:
 
-- **Private repos** use `arc-runners-private`. It deploys into `applications` (`app-deployer`) and can read every Secret. Add a new private repo to the job-started hook's list in `platform/controllers/arc/runners-private.yaml`.
+- **Private repos** use `arc-runners-private`. It deploys into `applications` (`app-deployer`) and can read every Secret. A new private repo needs no runner changes.
 - **Public repos** use `arc-runners-public`. It deploys into `applications-public` (`public-deployer`) with no access to Secrets or Infisical, so set `HELM_DRIVER: configmap` in the workflow and don't enable `infisical.*`.
 
 The steps below that use `applications` or `/applications/<name>` are for private apps.
