@@ -1,7 +1,5 @@
-# Push-deploy pipelines on arc-runner-set (service account arc-system/arc-runner-set-gha-rs-no-permission).
-# Namespaced on purpose: no cluster-wide Secret access, no namespace create/patch, no roles/rolebindings.
-# Apps deploy into the Flux-owned `applications` namespace (namespace.create: false in the app values).
-# See docs/deploy-an-app.md.
+# Deploy rights for the public and private runners. Apps deploy into Flux-owned namespaces
+# (namespace.create: false in the app values). See docs/deploy-an-app.md.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -42,36 +40,8 @@ roleRef:
   name: app-deployer
 subjects:
   - kind: ServiceAccount
-    name: arc-runner-set-gha-rs-no-permission
-    namespace: arc-system
-  - kind: ServiceAccount
     name: arc-runner-private
     namespace: arc-runners-private
----
-# etl-ynab applies its InfisicalStaticSecret into `jobs`.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: secret-sync-deployer
-  namespace: jobs
-rules:
-  - apiGroups: ["secrets.infisical.com"]
-    resources: ["infisicalstaticsecrets"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: secret-sync-deployer-arc-runner
-  namespace: jobs
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: secret-sync-deployer
-subjects:
-  - kind: ServiceAccount
-    name: arc-runner-set-gha-rs-no-permission
-    namespace: arc-system
 ---
 # The nextjs chart reads the cluster domain from this one ConfigMap.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -95,9 +65,6 @@ roleRef:
   kind: Role
   name: cluster-vars-reader
 subjects:
-  - kind: ServiceAccount
-    name: arc-runner-set-gha-rs-no-permission
-    namespace: arc-system
   - kind: ServiceAccount
     name: arc-runner-private
     namespace: arc-runners-private
