@@ -313,6 +313,15 @@ curl -s https://registry.lan.<domain>/v2/_catalog      # same images as before
 flux resume kustomization platform-baselines           # removes the empty `registry` namespace
 ```
 
+## 🏃 Runners
+
+| Label | Repos | Access |
+|---|---|---|
+| `arc-runners-public` | public repos | deploys to `applications-public`; no Kubernetes Secrets, no Infisical |
+| `arc-runners-private` | `application-nectar`, `application-investment-projector`, `application-hsa-shoebox` | reads all Secrets; Infisical folders arrive as Secrets in `arc-private-secrets` |
+
+The private label is registered per repository (one release each in `platform/controllers/arc/runners-private.yaml`), because the organization has no runner groups. Each runner namespace needs a hand-made `arc-github-token` Secret (key `github_token`). Workflows never call Infisical; the operator syncs each folder (`platform-services/arc-secrets/`, add an entry for a new folder). `arc-runner-set` remains until every repo has moved.
+
 ## 🚀 Deploying Apps
 
 Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).

@@ -5,3 +5,4 @@ resources:
   - infisical-kustomization.yaml
   - infisical-bootstrap-kustomization.yaml
   - platform-services-kustomization.yaml
+  - arc-secrets-kustomization.yaml
