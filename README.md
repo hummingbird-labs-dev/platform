@@ -317,8 +317,6 @@ flux resume kustomization platform-baselines           # removes the empty `regi
 
 Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
 
-The same runners can triage newly opened issues: see [docs/triage-issues.md](docs/triage-issues.md).
-
 ## 📋 Operating Principles
 
 - 🔍 **Desired state is reviewed state** — All changes via pull requests
