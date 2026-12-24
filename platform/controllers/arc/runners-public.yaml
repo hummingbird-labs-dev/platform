@@ -33,7 +33,7 @@ spec:
   values:
     runnerScaleSetName: arc-runners-public
     githubConfigUrl: "https://github.com/hummingbird-labs-dev"
-    # Created by hand in this namespace (key github_token).
+    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
     maxRunners: 4

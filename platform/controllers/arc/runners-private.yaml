@@ -35,7 +35,7 @@ spec:
     runnerScaleSetName: arc-private-nectar
     scaleSetLabels: [arc-runners-private]
     githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-nectar"
-    # Created by hand in this namespace (key github_token).
+    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
     maxRunners: 4
@@ -96,7 +96,7 @@ spec:
     runnerScaleSetName: arc-private-investment-projector
     scaleSetLabels: [arc-runners-private]
     githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-investment-projector"
-    # Created by hand in this namespace (key github_token).
+    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
     maxRunners: 4
@@ -157,7 +157,7 @@ spec:
     runnerScaleSetName: arc-private-hsa-shoebox
     scaleSetLabels: [arc-runners-private]
     githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-hsa-shoebox"
-    # Created by hand in this namespace (key github_token).
+    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
     maxRunners: 4
