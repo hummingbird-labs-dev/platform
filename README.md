@@ -265,7 +265,7 @@ Flux order: `platform-baselines` → `infisical` (Infisical and its Secrets Oper
 
 ### Infisical layout
 
-One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`), `/applications/<app>` (`site`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
+One layer folder with one subfolder per app in project `hummingbirdlabs-dev-m77-b`, env `prod` (read non-recursively; each `InfisicalStaticSecret` lists the exact folders it needs): `/edge` (edge repo; `/edge/external`, `/edge/internal`), `/platform-services/<app>` (`postgres`, `airflow`, `registry`, `monitoring`, `arc`), `/applications/<app>` (`site`, `etl-ynab`). A key lives in the folder of the app that owns it; consumers add that folder as an extra entry in `spec.sources` (`etl-ynab` also reads `/platform-services/postgres` for `WAREHOUSE_DB_PASSWORD`). Never duplicate a key across folders.
 
 ### Renaming/moving the Postgres namespace (`backing-services` → `platform-services`)
 
@@ -316,6 +316,8 @@ flux resume kustomization platform-baselines           # removes the empty `regi
 ## 🚀 Deploying Apps
 
 Push-deployed apps (build → registry → helm from the ARC runner) are described in [docs/deploy-an-app.md](docs/deploy-an-app.md).
+
+The same runners can triage newly opened issues: see [docs/triage-issues.md](docs/triage-issues.md).
 
 ## 📋 Operating Principles
 
