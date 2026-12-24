@@ -318,7 +318,7 @@ flux resume kustomization platform-baselines           # removes the empty `regi
 | Label | Repos | Access |
 |---|---|---|
 | `arc-runners-public` | public repos | deploys to `applications-public`; no Kubernetes Secrets, no Infisical |
-| `arc-runners-private` | private repos | reads all Secrets; Infisical folders arrive as Secrets in `arc-private-secrets` |
+| `arc-runners-private` | private repos | reads all Secrets; Infisical folders arrive as Secrets in `arc-runners-private` |
 
 Each label has one org-wide listener. The organization has no runner groups, so GitHub would also give private-runner jobs to public repos. A job-started hook in `platform/controllers/arc/runners-private.yaml` kills the runner unless the job comes from a private repository. The operator creates each runner namespace's `arc-github-token` Secret from `ARC_GITHUB_TOKEN` in `/platform-services/arc`. Workflows never call Infisical; the operator syncs each folder (`platform-services/arc-secrets/`, add an entry for a new folder).
 
