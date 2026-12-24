@@ -10,9 +10,13 @@ permissions:
 
 jobs:
   kustomize:
-    runs-on: ubuntu-latest
+    runs-on: arc-runners-public
     steps:
       - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
       - name: Build Kustomize configuration
         run: |
           for dir in gitops platform platform/namespaces platform/controllers platform-services platform-services/infisical platform-services/infisical/bootstrap platform-services/arc-secrets; do
