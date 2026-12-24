@@ -7,3 +7,7 @@ resources:
   - arc-system-release.yaml
   - arc-runners-scale-set-release.yaml
   - runner-auth-delegator.yaml
+  - runners-public.yaml
+  - runners-private-nectar.yaml
+  - runners-private-investment-projector.yaml
+  - runners-private-hsa-shoebox.yaml

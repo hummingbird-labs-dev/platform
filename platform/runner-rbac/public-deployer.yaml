@@ -1,0 +1,37 @@
+# Public runners deploy into applications-public. No Secrets: Helm must use HELM_DRIVER=configmap.
+# Keep that namespace free of Secrets, because anything that can create a Deployment there could mount them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: public-deployer
+  namespace: applications-public
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "serviceaccounts", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: public-deployer-arc-runner
+  namespace: applications-public
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: public-deployer
+subjects:
+  - kind: ServiceAccount
+    name: arc-runner-public
+    namespace: arc-runners-public

@@ -44,6 +44,15 @@ subjects:
   - kind: ServiceAccount
     name: arc-runner-set-gha-rs-no-permission
     namespace: arc-system
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-nectar
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-investment-projector
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-hsa-shoebox
 ---
 # etl-ynab applies its InfisicalStaticSecret into `jobs`.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -95,3 +104,15 @@ subjects:
   - kind: ServiceAccount
     name: arc-runner-set-gha-rs-no-permission
     namespace: arc-system
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-nectar
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-investment-projector
+  - kind: ServiceAccount
+    name: arc-runner-private
+    namespace: arc-runners-hsa-shoebox
+  - kind: ServiceAccount
+    name: arc-runner-public
+    namespace: arc-runners-public

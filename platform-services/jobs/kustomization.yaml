@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: jobs
 resources:
   - warehouse-secrets.yaml
+  - etl-ynab-secrets.yaml
