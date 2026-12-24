@@ -1,4 +1,5 @@
-# Private repos, one release each in one namespace. All answer to `arc-runners-private`.
+# Private runners: one org-wide listener. The org has a single runner group (GitHub Free), so GitHub
+# would also hand this scale set jobs from public repos. The job-started hook below refuses them.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -10,76 +11,40 @@ metadata:
   name: arc-runner-private
   namespace: arc-runners-private
 ---
-# application-nectar
-apiVersion: helm.toolkit.fluxcd.io/v2
-kind: HelmRelease
+# Add each new private repo to this list. Never add a public one.
+# Failing the hook is not enough (steps with `if: always()` would still run), so it kills the runner.
+apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: arc-private-nectar
-  namespace: arc-system
-spec:
-  interval: 1h
-  releaseName: arc-private-nectar
-  targetNamespace: arc-runners-private
-  dependsOn:
-    - name: arc-controller
-      namespace: arc-system
-  chart:
-    spec:
-      chart: gha-runner-scale-set
-      version: "0.14.2"
-      sourceRef:
-        kind: HelmRepository
-        name: actions-runner-controller-charts
-        namespace: arc-system
-  values:
-    runnerScaleSetName: arc-private-nectar
-    scaleSetLabels: [arc-runners-private]
-    githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-nectar"
-    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
-    githubConfigSecret: arc-github-token
-    minRunners: 0
-    maxRunners: 4
-    containerMode:
-      type: dind
-    # Keep runners and listener on nodes 1-3 (nodes 4-6 on proxmox2 have limited RAM).
-    listenerTemplate:
-      spec:
-        affinity:
-          nodeAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              nodeSelectorTerms:
-                - matchExpressions:
-                    - key: kubernetes.io/hostname
-                      operator: In
-                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
-        containers:
-          - name: listener
-    template:
-      spec:
-        serviceAccountName: arc-runner-private
-        affinity:
-          nodeAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              nodeSelectorTerms:
-                - matchExpressions:
-                    - key: kubernetes.io/hostname
-                      operator: In
-                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
-        containers:
-          - name: runner
-            image: ghcr.io/actions/actions-runner:latest
-            command: ["/home/runner/run.sh"]
-
+  name: arc-private-job-hooks
+  namespace: arc-runners-private
+data:
+  job-started.sh: |
+    #!/bin/bash
+    case "$GITHUB_REPOSITORY" in
+      hummingbird-labs-dev/application-nectar) exit 0 ;;
+      hummingbird-labs-dev/application-investment-projector) exit 0 ;;
+      hummingbird-labs-dev/application-hsa-shoebox) exit 0 ;;
+    esac
+    echo "::error::$GITHUB_REPOSITORY may not use the private runners"
+    for target in Runner.Listener Runner.Worker; do
+      for proc in /proc/[0-9]*; do
+        if [ "$(cat "$proc/comm" 2>/dev/null)" = "$target" ]; then
+          kill -KILL "$(basename "$proc")"
+        fi
+      done
+    done
+    exit 1
 ---
-# application-investment-projector
+# One release for every private repo in the org
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: arc-private-investment-projector
+  name: arc-runners-private
   namespace: arc-system
 spec:
   interval: 1h
-  releaseName: arc-private-investment-projector
+  releaseName: arc-runners-private
   targetNamespace: arc-runners-private
   dependsOn:
     - name: arc-controller
@@ -93,9 +58,8 @@ spec:
         name: actions-runner-controller-charts
         namespace: arc-system
   values:
-    runnerScaleSetName: arc-private-investment-projector
-    scaleSetLabels: [arc-runners-private]
-    githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-investment-projector"
+    runnerScaleSetName: arc-runners-private
+    githubConfigUrl: "https://github.com/hummingbird-labs-dev"
     # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
@@ -130,64 +94,14 @@ spec:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
-
----
-# application-hsa-shoebox
-apiVersion: helm.toolkit.fluxcd.io/v2
-kind: HelmRelease
-metadata:
-  name: arc-private-hsa-shoebox
-  namespace: arc-system
-spec:
-  interval: 1h
-  releaseName: arc-private-hsa-shoebox
-  targetNamespace: arc-runners-private
-  dependsOn:
-    - name: arc-controller
-      namespace: arc-system
-  chart:
-    spec:
-      chart: gha-runner-scale-set
-      version: "0.14.2"
-      sourceRef:
-        kind: HelmRepository
-        name: actions-runner-controller-charts
-        namespace: arc-system
-  values:
-    runnerScaleSetName: arc-private-hsa-shoebox
-    scaleSetLabels: [arc-runners-private]
-    githubConfigUrl: "https://github.com/hummingbird-labs-dev/application-hsa-shoebox"
-    # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
-    githubConfigSecret: arc-github-token
-    minRunners: 0
-    maxRunners: 4
-    containerMode:
-      type: dind
-    # Keep runners and listener on nodes 1-3 (nodes 4-6 on proxmox2 have limited RAM).
-    listenerTemplate:
-      spec:
-        affinity:
-          nodeAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              nodeSelectorTerms:
-                - matchExpressions:
-                    - key: kubernetes.io/hostname
-                      operator: In
-                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
-        containers:
-          - name: listener
-    template:
-      spec:
-        serviceAccountName: arc-runner-private
-        affinity:
-          nodeAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              nodeSelectorTerms:
-                - matchExpressions:
-                    - key: kubernetes.io/hostname
-                      operator: In
-                      values: [k8s-node-1, k8s-node-2, k8s-node-3]
-        containers:
-          - name: runner
-            image: ghcr.io/actions/actions-runner:latest
-            command: ["/home/runner/run.sh"]
+            env:
+              - name: ACTIONS_RUNNER_HOOK_JOB_STARTED
+                value: /hooks/job-started.sh
+            volumeMounts:
+              - name: job-hooks
+                mountPath: /hooks
+                readOnly: true
+        volumes:
+          - name: job-hooks
+            configMap:
+              name: arc-private-job-hooks
