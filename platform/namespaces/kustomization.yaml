@@ -12,4 +12,3 @@ resources:
   - jobs-default-deny-ingress.yaml
   - applications-public-namespace.yaml
   - applications-public-default-deny-ingress.yaml
-  - arc-private-secrets-namespace.yaml
