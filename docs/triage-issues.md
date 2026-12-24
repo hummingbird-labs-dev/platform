@@ -22,7 +22,8 @@ jobs:
     uses: hummingbird-labs-dev/platform/.github/workflows/triage-issue.yml@main
 ```
 
-2. In Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`), add `ANTHROPIC_API_KEY` at `/platform-services/arc`. No GitHub secret is needed.
+2. On your own machine, run `claude setup-token` to create a token for your Claude subscription. Runs count against the plan's usage limits.
+3. In Infisical (project `hummingbirdlabs-dev-m77-b`, env `prod`), add it as `CLAUDE_CODE_OAUTH_TOKEN` at `/platform-services/arc`. No GitHub secret is needed.
 
 The runner logs in with Infisical Kubernetes Auth as `arc-system/arc-runner-set-gha-rs-no-permission`, using the identity in `INFISICAL_IDENTITY_ID` on the runner pod. That identity needs:
 
@@ -34,4 +35,4 @@ The runner logs in with Infisical Kubernetes Auth as `arc-system/arc-runner-set-
 
 - **Private repos only.** The job is skipped in a public repo, where anyone could open an issue.
 - **Claude is kept away from the cluster credentials.** It runs in a Docker container with a read-only checkout and only the Read, Grep and Glob tools. The runner's service account is not mounted there.
-- The container still has network access, and it holds the Anthropic key.
+- The container still has network access, and it holds the Claude token.
