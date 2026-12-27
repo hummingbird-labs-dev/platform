@@ -61,7 +61,7 @@ spec:
     # Synced from Infisical (platform-services/arc-secrets/github-token.yaml).
     githubConfigSecret: arc-github-token
     minRunners: 0
-    maxRunners: 4
+    maxRunners: 8
     containerMode:
       type: dind
     # Keep runners and listener on nodes 1-3 (nodes 4-6 on proxmox2 have limited RAM).
@@ -92,6 +92,10 @@ spec:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
+            # Covers the whole pod (dind has no request), so runners queue when nodes 1-3 are full.
+            resources:
+              requests:
+                memory: 768Mi
             env:
               - name: ACTIONS_RUNNER_HOOK_JOB_STARTED
                 value: /hooks/job-started.sh

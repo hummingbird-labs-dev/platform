@@ -67,3 +67,7 @@ spec:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
+            # Covers the whole pod (dind has no request), so runners queue when nodes 1-3 are full.
+            resources:
+              requests:
+                memory: 768Mi
